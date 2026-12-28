@@ -1,0 +1,13 @@
+delete interfaces ge-0/0/0 unit 0 family inet dhcp
+set interfaces ge-0/0/0 description TO-R1
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.0.2/30
+delete security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic
+set security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic system-services ping
+set security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic protocols ospf
+delete security nat source rule-set LAN-TO-NET
+set routing-options router-id 10.0.0.2
+set protocols ospf area 0.0.0.0 interface ge-0/0/0.0
+set protocols ospf area 0.0.0.0 interface ge-0/0/1.10 passive
+set protocols ospf area 0.0.0.0 interface ge-0/0/1.20 passive
+set protocols ospf area 0.0.0.0 interface ge-0/0/1.30 passive
+set protocols ospf area 0.0.0.0 interface ge-0/0/1.40 passive

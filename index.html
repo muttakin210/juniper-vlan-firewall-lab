@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Juniper VLAN ফায়ারওয়াল ল্যাব</title>
+<meta name="claude:search" content="A Bangla step-by-step guide to building a VLAN security lab with a Juniper vSRX firewall on Windows Hyper-V. Ten stages: get the image, turn on Hyper-V, make two small Linux machines, boot the firewall, paste the configuration, test each VLAN, run a port scan, add a second router, write the report. Three animated labs show a packet crossing VLANs, a port scan and DHCP. Below a sky-blue opening are copyable commands and tick boxes. Also: Junos lab, network security project, SRX tutorial.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@600;700&family=Hind+Siliguri:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f1f9);--soft:light-dark(#4a5d75,#a3b8cd);--line:light-dark(#d3dee8,#26405c);
+--zone:light-dark(#e6f4fc,#12263c);--sky:light-dark(#4fb3e8,#14486b);--on:light-dark(#10223a,#f2f9ff);--card:light-dark(#fff,#0b1726);
+--org:#ff7a1a;--bad:light-dark(#b34700,#ffa766);--good:light-dark(#0b5f8f,#8fd4f7);--link:light-dark(#0a5a8a,#8fd4f7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Hind Siliguri","Noto Sans Bengali","Nirmala UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Anek Bangla","Hind Siliguri","Nirmala UI",sans-serif;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.1}h2{font-size:clamp(26px,3.2vw,36px)}h3{font-size:20px}
+p{margin:0}a{color:var(--link);text-underline-offset:3px}
+code,pre{font-family:"JetBrains Mono",Consolas,monospace;font-size:.86em;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.band{padding:clamp(30px,4.4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.hero{background:var(--sky);color:var(--on)}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px 48px;align-items:center}
+.lead{font-size:19px;margin-top:14px;max-width:52ch}
+.net{display:grid;justify-items:center}
+.net>*{width:100%}
+.wan{border:2px dashed var(--on);border-radius:999px;text-align:center;padding:6px 16px;font-weight:600;max-width:260px}
+.wire{width:4px;height:20px;background:var(--on)}
+.rack{background:#10223a;color:#fff;border-radius:8px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;border:1px solid #35506e}
+.rack b{font:700 20px/1.2 "Anek Bangla",sans-serif}.rack small{font-size:14.5px;color:#c4d6e6}
+.led{display:flex;gap:5px}.led i{width:14px;height:12px;border:2px solid #7f9ab4;border-radius:2px}.led i.on{background:var(--org);border-color:var(--org)}
+.ports{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px;position:relative}
+.ports::before{content:"";position:absolute;top:-20px;left:12.5%;right:12.5%;height:4px;background:var(--on)}
+.ports button{position:relative;background:var(--card);color:var(--ink);border:3px solid transparent;border-radius:10px;padding:10px 6px;font:600 16px/1.3 "Hind Siliguri",sans-serif;cursor:pointer;min-height:76px}
+.ports button::before{content:"";position:absolute;top:-23px;left:calc(50% - 2px);width:4px;height:20px;background:var(--on)}
+.ports button b{display:block;font:700 26px/1.1 "Anek Bangla",sans-serif}
+.ports button[aria-pressed=true]{border-color:var(--org);box-shadow:0 0 0 2px var(--org)}
+.reach{background:var(--card);color:var(--ink);border-radius:10px;margin-top:14px;padding:12px 16px}
+.reach ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px}
+.reach li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:16px}
+.y{color:var(--good);font-weight:600}.n{color:var(--bad);font-weight:600}
+nav{background:#10223a;color:#fff;z-index:5}
+nav .in{display:flex;gap:2px;align-items:center;overflow-x:auto;padding:0 max(5vw,16px);max-width:none;scrollbar-width:thin;scrollbar-color:#4fb3e8 #10223a}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 8px;min-height:48px;font-weight:600;font-size:15.5px}
+nav a:hover{text-decoration:underline}
+#prog{flex:none;position:sticky;left:0;background:#10223a;padding-right:14px;font-weight:600;font-size:15px;white-space:nowrap}
+.bar{height:5px;background:#35506e}.bar div{height:100%;width:0;background:var(--org);transition:width .3s}
+@media(min-width:900px){nav{position:sticky;top:0}}
+.facts{background:var(--zone)}
+.grid{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}
+.grid b.h{display:block;font:700 21px/1.3 "Anek Bangla",sans-serif}
+.stage{border-top:1px solid var(--line)}
+.sh p{max-width:70ch;color:var(--soft);margin-top:8px}
+.st{list-style:none;margin:8px 0 0;padding:0}
+.st>li{padding:18px 0;border-bottom:1px solid var(--line)}.st>li:last-child{border:0}
+.st label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px;padding-top:4px}
+.st input{appearance:none;flex:none;width:28px;height:28px;margin:0;border:2px solid var(--soft);border-radius:7px;background:var(--bg);cursor:pointer}
+.st input:checked{background:var(--org) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310223a' stroke-width='4'%3E%3Cpath d='M5 12.5l5 5L19 7'/%3E%3C/svg%3E") center/20px no-repeat;border-color:var(--org)}
+.st input:checked+h3{color:var(--soft)}
+.bd{padding-left:40px;display:grid;gap:12px;max-width:980px}
+.bd ul,.bd ol{margin:0;padding-left:1.2em}.bd li{margin:3px 0}
+.ok{background:var(--zone);border-radius:8px;padding:9px 14px}.er{color:var(--bad)}
+.stage.facts .ok{background:var(--bg)}
+.cmd{border-radius:10px;overflow:hidden;background:#0d1b2e;color:#e8f1f9;border:1px solid #26405c}
+.cmd header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px 0 14px;background:#1b3350;font-size:14.5px}
+.cmd header b{color:#a9dcf7}
+.cmd pre{margin:0;padding:12px 14px;white-space:pre-wrap;font-size:14px;line-height:1.6;max-height:340px;overflow-y:auto}
+.cmd button{font:600 15px "Hind Siliguri","Nirmala UI",sans-serif;min-height:44px;padding:0 14px;border:0;background:none;color:#fff;cursor:pointer;text-decoration:underline;text-underline-offset:3px;flex:none}
+.all button{font:600 17px "Hind Siliguri",sans-serif;min-height:48px;padding:0 20px;border:0;border-radius:8px;background:var(--org);color:#10223a;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;vertical-align:top;padding:11px 16px 11px 0;border-bottom:1px solid var(--line)}
+thead th{border-bottom:3px solid var(--ink);font-size:15.5px}
+.bd table{margin-top:0}
+.note{font-size:15.5px;color:var(--soft);max-width:78ch;margin-top:18px}
+footer{background:var(--sky);color:var(--on)}footer p{max-width:85ch}footer p+p{margin-top:12px}footer a{color:inherit}
+@media(max-width:900px){.hero .in,.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bd{padding:8px 0 0}.reach ul{grid-template-columns:minmax(0,1fr)}.ports{gap:6px}.ports button{font-size:14px}
+.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:600}
+.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft);font-weight:400}}
+.anim{background:#10223a;color:#eef6fc;border-block:1px solid #26405c}
+.anim .lead{max-width:70ch}
+.tabs,.opts,.ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin-top:18px}
+.anim button{font:600 16px/1.2 "Hind Siliguri","Nirmala UI",sans-serif;min-height:46px;padding:0 16px;border:2px solid #7f9ab4;border-radius:8px;background:none;color:#fff;cursor:pointer}
+.anim button[aria-pressed=true]{background:#4fb3e8;border-color:#4fb3e8;color:#10223a}
+.anim button.go{background:var(--org);border-color:var(--org);color:#10223a;min-width:112px}
+.anim button:disabled{opacity:.45;cursor:default}
+.opts label{display:grid;gap:3px;font-size:15px;color:#c4d6e6}
+.opts select{font:600 16px "Hind Siliguri","Nirmala UI",sans-serif;min-height:46px;padding:0 10px;border-radius:8px;border:2px solid #7f9ab4;background:#1b3350;color:#fff;max-width:100%}
+.stagebox{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 36px;margin-top:20px;align-items:start}
+#sv{display:block;width:100%;height:440px;background:#0b1828;border-radius:12px;border:1px solid #26405c}
+#sv text{font-family:"Hind Siliguri","Nirmala UI",sans-serif;fill:#eef6fc}
+.say{display:grid;gap:14px}.say .cnt{font-size:15px;color:#c4d6e6}
+#cap{font-size:19px;line-height:1.55;min-height:6.2em}
+.hdr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;margin:0}
+.hdr dt,.hdr dd{margin:0;padding:7px 0;border-top:1px solid #26405c;font-size:15.5px}.hdr dt{color:#c4d6e6}.hdr dd{font-family:"JetBrains Mono",Consolas,monospace;font-size:14.5px;overflow-wrap:anywhere}
+.hits{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}.hits li{border:1px solid #7f9ab4;border-radius:6px;padding:2px 9px;font-size:14.5px}.hits li.o{background:var(--org);border-color:var(--org);color:#10223a;font-weight:600}
+@media(max-width:900px){.stagebox{grid-template-columns:minmax(0,1fr)}#cap{min-height:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="band hero"><div class="in">
+  <div>
+    <h1>Juniper ফায়ারওয়াল দিয়ে VLAN সুরক্ষা</h1>
+    <p class="lead">একটা অফিসের চারটা বিভাগ, চারটা আলাদা VLAN। এক VLAN থেকে আরেকটায় যেতে হলে Juniper SRX ফায়ারওয়ালের অনুমতি লাগবে। পুরোটা আপনার ল্যাপটপে, Hyper-V-তে চলবে।</p>
+    <p class="lead"><b>প্রথম কাজ:</b> <a href="#s1" style="color:inherit">vSRX-এর ইমেজ জোগাড় করা</a>। ওটা ছাড়া ধাপ ৪ থেকে এগোনো যাবে না।</p>
+  </div>
+  <div>
+    <div class="net">
+      <div class="wan">ইন্টারনেট</div><div class="wire"></div>
+      <div class="rack"><span><b>SRX-FW</b><br><small>রাউটার আর ফায়ারওয়াল, চার VLAN-এর gateway</small></span><span class="led" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+      <div class="wire"></div>
+      <div class="rack"><span><b>VLAN সুইচ</b><br><small>একটা trunk তারে চার VLAN</small></span><span class="led" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+      <div class="wire"></div>
+    </div>
+    <div class="ports" id="ports" role="group" aria-label="কোন VLAN থেকে দেখবেন"></div>
+    <div class="reach" aria-live="polite"><b id="from"></b><ul id="to"></ul></div>
+  </div>
+</div></div>
+
+<nav aria-label="ধাপগুলো"><div class="in" id="nav"></div><div class="bar"><div id="fill"></div></div></nav>
+
+<div class="band"><div class="in">
+  <h2>আপনার ল্যাপটপে কী চলবে, কী চলবে না</h2>
+  <ul class="grid">
+    <li><b class="h">ফায়ারওয়াল আর রাউটার: আসল Junos</b>vSRX হলো Juniper SRX-এর ভার্চুয়াল রূপ। কমান্ড একই, রাউটিংও করে। ৪ GB RAM আর ২টা CPU লাগে।</li>
+    <li><b class="h">সুইচ: Hyper-V-র VLAN সুইচ</b>Juniper-এর ভার্চুয়াল সুইচ (vJunos-switch) কোনো VM-এর ভেতরে চলে না, আর ৩২ GB RAM-এর সার্ভার চায়। তাই access আর trunk পোর্টের কাজটা Hyper-V করবে। আসল EX সুইচের কনফিগ <a href="#s10">ধাপ ১০</a>-এ আছে, রিপোর্টে দেবেন।</li>
+    <li><b class="h">EVE-NG কেন নয়</b>EVE-NG চালাতে Windows-এর Memory integrity আর Hyper-V বন্ধ করতে হয়। তাতে ল্যাপটপের সুরক্ষা কমে, আপনার WSL-ও বন্ধ হয়। Hyper-V-তে এসবের দরকার নেই।</li>
+    <li><b class="h">RAM-ই আসল সীমা</b>মোট ১৫.৭ GB, দেখার সময় খালি ছিল ৩.৫ GB। ধাপ ৪ থেকে ৮-এ ৫ GB খালি লাগবে, ধাপ ৯-এ ৯ GB। ল্যাব চালানোর সময় Chrome আর VirtualBox-এর সব VM বন্ধ রাখুন।</li>
+  </ul>
+</div></div>
+
+<div class="band facts" id="plan"><div class="in">
+  <h2>VLAN আর IP-র ছক</h2>
+  <table class="stack"><thead><tr><th>VLAN</th><th>নেটওয়ার্ক</th><th>Gateway (SRX-FW)</th><th>Junos interface</th><th>IP কীভাবে পাবে</th></tr></thead><tbody id="vl"></tbody></table>
+  <p class="note">৯৯ নম্বরটা আলাদা ম্যানেজমেন্ট নেটওয়ার্ক। শুধু আপনার Windows (192.168.99.10) থেকে ওখানে ঢোকা যায়, চার VLAN-এর কেউ পারে না।</p>
+</div></div>
+
+<section class="band anim" id="anim"><div class="in">
+  <h2>অ্যানিমেশন ল্যাব: প্যাকেট কোথায় যায়, কে আটকায়</h2>
+  <p class="lead">কিছু ইনস্টল না করেই আগে ধারণাটা দেখে নিন। কোনটা যাবে আর কোনটা আটকাবে, সেটা এই গাইডের ফায়ারওয়াল কনফিগ পড়েই ঠিক হচ্ছে।</p>
+  <div class="tabs" id="tabs" role="group" aria-label="কোন ল্যাব"></div>
+  <div class="opts" id="opts"></div>
+  <div class="stagebox">
+    <svg id="sv" role="img" aria-label="নেটওয়ার্কের ছবি, প্যাকেট এক যন্ত্র থেকে আরেকটায় যাচ্ছে"></svg>
+    <div class="say">
+      <span class="cnt" id="cnt"></span>
+      <p id="cap" aria-live="polite"></p>
+      <dl class="hdr" id="hdr"></dl>
+      <ul class="hits" id="hits"></ul>
+      <div class="ctl" style="margin-top:0"><button type="button" class="go" id="go">চালান</button><button type="button" id="prev">আগের ধাপ</button><button type="button" id="next">পরের ধাপ</button><button type="button" id="again">শুরু থেকে</button></div>
+    </div>
+  </div>
+</div></section>
+
+<main id="stages"></main>
+
+<div class="band facts" id="fix"><div class="in">
+  <h2>আটকে গেলে</h2>
+  <table class="stack"><thead><tr><th>কী দেখছেন</th><th>কী করবেন</th></tr></thead><tbody id="fixes"></tbody></table>
+</div></div>
+
+<footer class="band"><div class="in">
+  <p><b>যা এখনও যাচাই হয়নি:</b> কনফিগটা কোনো vSRX-এ চালিয়ে দেখা হয়নি, কারণ ইমেজটা এখনও হাতে নেই। Juniper-এর তালিকায় Hyper-V-র Windows Server 2016, 2019 আর 2022 আছে, Windows 11-এর নাম নেই। Hyper-V-তে vSRX-এর trunk পোর্ট নিয়ে কোনো অফিসিয়াল লেখা পাইনি, তাই কাজ না করলে কী করবেন সেটা "আটকে গেলে" অংশে দেওয়া আছে।</p>
+  <p><b>সূত্র (২৮ ডিসেম্বর ২০২৬-এ দেখা):</b> <a href="https://www.juniper.net/documentation/us/en/software/vsrx/vsrx-consolidated-deployment-guide/vsrx-hyper-v/topics/concept/security-vsrx-hyper-v-system-requirements.html">vSRX on Hyper-V, requirements</a>, <a href="https://www.juniper.net/documentation/us/en/software/vsrx/vsrx-consolidated-deployment-guide/vsrx-hyper-v/topics/task/security-vsrx-hyper-v-powershell-deploying.html">PowerShell দিয়ে vSRX বসানো</a>, <a href="https://www.juniper.net/documentation/us/en/software/vjunos/vjunos-switch-kvm/topics/vjunos-switch-kvm-hw-requirements.html">vJunos-switch requirements</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/hyper-v/set-vmnetworkadaptervlan">Hyper-V VLAN কমান্ড</a>, <a href="https://www.eve-ng.net/wp-content/uploads/2024/03/EVE-Doc-2024-Enable-Win11-virtualization-1.pdf">EVE-NG on Windows 11</a>, <a href="https://community.juniper.net/discussion/what-will-happen-to-a-vsrx-after-trial-lic-expires">trial শেষ হলে কী হয়</a>।</p>
+</div></footer>
+
+<script>
+{
+const CFG={
+"base": "delete security\ndelete interfaces ge-0/0/0\ndelete interfaces ge-0/0/1\ndelete system services web-management\nset system host-name SRX-FW\nset system time-zone Asia/Dhaka\nset system name-server 1.1.1.1\nset system ntp server 162.159.200.1\nset system login retry-options tries-before-disconnect 3\nset system login retry-options lockout-period 5\nset system services ssh root-login deny\nset system services ssh connection-limit 5\nset system services ssh rate-limit 5",
+"interfaces": "set interfaces ge-0/0/0 description TO-INTERNET\nset interfaces ge-0/0/0 unit 0 family inet dhcp\nset interfaces ge-0/0/1 description TRUNK-TO-SWITCH\nset interfaces ge-0/0/1 vlan-tagging\nset interfaces ge-0/0/1 unit 10 description ADMIN\nset interfaces ge-0/0/1 unit 10 vlan-id 10\nset interfaces ge-0/0/1 unit 10 family inet address 192.168.10.1/24\nset interfaces ge-0/0/1 unit 20 description STAFF\nset interfaces ge-0/0/1 unit 20 vlan-id 20\nset interfaces ge-0/0/1 unit 20 family inet address 192.168.20.1/24\nset interfaces ge-0/0/1 unit 30 description SERVER\nset interfaces ge-0/0/1 unit 30 vlan-id 30\nset interfaces ge-0/0/1 unit 30 family inet address 192.168.30.1/24\nset interfaces ge-0/0/1 unit 40 description GUEST\nset interfaces ge-0/0/1 unit 40 vlan-id 40\nset interfaces ge-0/0/1 unit 40 family inet address 192.168.40.1/24",
+"dhcp": "set system services dhcp-local-server group LAN interface ge-0/0/1.10\nset system services dhcp-local-server group LAN interface ge-0/0/1.20\nset system services dhcp-local-server group LAN interface ge-0/0/1.40\nset access address-assignment pool ADMIN-POOL family inet network 192.168.10.0/24\nset access address-assignment pool ADMIN-POOL family inet range R1 low 192.168.10.100\nset access address-assignment pool ADMIN-POOL family inet range R1 high 192.168.10.150\nset access address-assignment pool ADMIN-POOL family inet dhcp-attributes router 192.168.10.1\nset access address-assignment pool ADMIN-POOL family inet dhcp-attributes name-server 1.1.1.1\nset access address-assignment pool STAFF-POOL family inet network 192.168.20.0/24\nset access address-assignment pool STAFF-POOL family inet range R1 low 192.168.20.100\nset access address-assignment pool STAFF-POOL family inet range R1 high 192.168.20.150\nset access address-assignment pool STAFF-POOL family inet dhcp-attributes router 192.168.20.1\nset access address-assignment pool STAFF-POOL family inet dhcp-attributes name-server 1.1.1.1\nset access address-assignment pool GUEST-POOL family inet network 192.168.40.0/24\nset access address-assignment pool GUEST-POOL family inet range R1 low 192.168.40.100\nset access address-assignment pool GUEST-POOL family inet range R1 high 192.168.40.150\nset access address-assignment pool GUEST-POOL family inet dhcp-attributes router 192.168.40.1\nset access address-assignment pool GUEST-POOL family inet dhcp-attributes name-server 1.1.1.1",
+"zones": "set security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services dhcp\nset security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services ping\nset security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services ssh\nset security zones security-zone STAFF interfaces ge-0/0/1.20 host-inbound-traffic system-services dhcp\nset security zones security-zone STAFF interfaces ge-0/0/1.20 host-inbound-traffic system-services ping\nset security zones security-zone SERVER interfaces ge-0/0/1.30 host-inbound-traffic system-services ping\nset security zones security-zone GUEST interfaces ge-0/0/1.40 host-inbound-traffic system-services dhcp\nset security zones security-zone GUEST interfaces ge-0/0/1.40 host-inbound-traffic system-services ping\nset security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic system-services dhcp",
+"policies": "set security address-book global address SRV-WEB 192.168.30.10/32\nset security address-book global address NET-10 10.0.0.0/8\nset security address-book global address NET-172 172.16.0.0/12\nset security address-book global address NET-192 192.168.0.0/16\nset security address-book global address-set PRIVATE address NET-10\nset security address-book global address-set PRIVATE address NET-172\nset security address-book global address-set PRIVATE address NET-192\nset security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match source-address any\nset security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match destination-address any\nset security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match application any\nset security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL then permit\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match source-address any\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match destination-address any\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match application any\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL then permit\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL then log session-close\nset security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match source-address any\nset security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match destination-address any\nset security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match application any\nset security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL then permit\nset security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match source-address any\nset security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match destination-address any\nset security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match application any\nset security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET then permit\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match source-address any\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match destination-address SRV-WEB\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match application junos-http\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match application junos-https\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB then permit\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB then log session-close\nset security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match source-address any\nset security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match destination-address any\nset security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match application any\nset security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET then permit\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match source-address any\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match destination-address any\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-dns-udp\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-dns-tcp\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-http\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-https\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-ntp\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE then permit\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match source-address any\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match destination-address PRIVATE\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match application any\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE then deny\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE then log session-init\nset security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match source-address any\nset security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match destination-address any\nset security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match application any\nset security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET then permit\nset security policies global policy DENY-ALL match source-address any\nset security policies global policy DENY-ALL match destination-address any\nset security policies global policy DENY-ALL match application any\nset security policies global policy DENY-ALL then deny\nset security policies global policy DENY-ALL then log session-init\nset security policies default-policy deny-all",
+"nat": "set security nat source rule-set LAN-TO-NET from zone ADMIN\nset security nat source rule-set LAN-TO-NET from zone STAFF\nset security nat source rule-set LAN-TO-NET from zone SERVER\nset security nat source rule-set LAN-TO-NET from zone GUEST\nset security nat source rule-set LAN-TO-NET to zone UNTRUST\nset security nat source rule-set LAN-TO-NET rule SNAT match source-address 192.168.0.0/16\nset security nat source rule-set LAN-TO-NET rule SNAT then source-nat interface",
+"screen": "set security screen ids-option LAB-SCREEN icmp ping-death\nset security screen ids-option LAB-SCREEN icmp ip-sweep threshold 1000000\nset security screen ids-option LAB-SCREEN ip source-route-option\nset security screen ids-option LAB-SCREEN ip tear-drop\nset security screen ids-option LAB-SCREEN tcp land\nset security screen ids-option LAB-SCREEN tcp port-scan threshold 1000000\nset security screen ids-option LAB-SCREEN tcp syn-flood attack-threshold 200\nset security screen ids-option LAB-SCREEN tcp syn-flood source-threshold 200\nset security screen ids-option LAB-SCREEN tcp syn-flood timeout 20\nset security zones security-zone STAFF screen LAB-SCREEN\nset security zones security-zone GUEST screen LAB-SCREEN\nset security zones security-zone UNTRUST screen LAB-SCREEN\nset security log mode event\nset system syslog file traffic-log any any\nset system syslog file traffic-log match RT_FLOW\nset system syslog file traffic-log archive size 1m files 3\nset system syslog file attack-log any any\nset system syslog file attack-log match RT_SCREEN\nset system syslog file attack-log archive size 1m files 3",
+"fw_all": "delete security\ndelete interfaces ge-0/0/0\ndelete interfaces ge-0/0/1\ndelete system services web-management\nset system host-name SRX-FW\nset system time-zone Asia/Dhaka\nset system name-server 1.1.1.1\nset system ntp server 162.159.200.1\nset system login retry-options tries-before-disconnect 3\nset system login retry-options lockout-period 5\nset system services ssh root-login deny\nset system services ssh connection-limit 5\nset system services ssh rate-limit 5\nset interfaces ge-0/0/0 description TO-INTERNET\nset interfaces ge-0/0/0 unit 0 family inet dhcp\nset interfaces ge-0/0/1 description TRUNK-TO-SWITCH\nset interfaces ge-0/0/1 vlan-tagging\nset interfaces ge-0/0/1 unit 10 description ADMIN\nset interfaces ge-0/0/1 unit 10 vlan-id 10\nset interfaces ge-0/0/1 unit 10 family inet address 192.168.10.1/24\nset interfaces ge-0/0/1 unit 20 description STAFF\nset interfaces ge-0/0/1 unit 20 vlan-id 20\nset interfaces ge-0/0/1 unit 20 family inet address 192.168.20.1/24\nset interfaces ge-0/0/1 unit 30 description SERVER\nset interfaces ge-0/0/1 unit 30 vlan-id 30\nset interfaces ge-0/0/1 unit 30 family inet address 192.168.30.1/24\nset interfaces ge-0/0/1 unit 40 description GUEST\nset interfaces ge-0/0/1 unit 40 vlan-id 40\nset interfaces ge-0/0/1 unit 40 family inet address 192.168.40.1/24\nset system services dhcp-local-server group LAN interface ge-0/0/1.10\nset system services dhcp-local-server group LAN interface ge-0/0/1.20\nset system services dhcp-local-server group LAN interface ge-0/0/1.40\nset access address-assignment pool ADMIN-POOL family inet network 192.168.10.0/24\nset access address-assignment pool ADMIN-POOL family inet range R1 low 192.168.10.100\nset access address-assignment pool ADMIN-POOL family inet range R1 high 192.168.10.150\nset access address-assignment pool ADMIN-POOL family inet dhcp-attributes router 192.168.10.1\nset access address-assignment pool ADMIN-POOL family inet dhcp-attributes name-server 1.1.1.1\nset access address-assignment pool STAFF-POOL family inet network 192.168.20.0/24\nset access address-assignment pool STAFF-POOL family inet range R1 low 192.168.20.100\nset access address-assignment pool STAFF-POOL family inet range R1 high 192.168.20.150\nset access address-assignment pool STAFF-POOL family inet dhcp-attributes router 192.168.20.1\nset access address-assignment pool STAFF-POOL family inet dhcp-attributes name-server 1.1.1.1\nset access address-assignment pool GUEST-POOL family inet network 192.168.40.0/24\nset access address-assignment pool GUEST-POOL family inet range R1 low 192.168.40.100\nset access address-assignment pool GUEST-POOL family inet range R1 high 192.168.40.150\nset access address-assignment pool GUEST-POOL family inet dhcp-attributes router 192.168.40.1\nset access address-assignment pool GUEST-POOL family inet dhcp-attributes name-server 1.1.1.1\nset security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services dhcp\nset security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services ping\nset security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services ssh\nset security zones security-zone STAFF interfaces ge-0/0/1.20 host-inbound-traffic system-services dhcp\nset security zones security-zone STAFF interfaces ge-0/0/1.20 host-inbound-traffic system-services ping\nset security zones security-zone SERVER interfaces ge-0/0/1.30 host-inbound-traffic system-services ping\nset security zones security-zone GUEST interfaces ge-0/0/1.40 host-inbound-traffic system-services dhcp\nset security zones security-zone GUEST interfaces ge-0/0/1.40 host-inbound-traffic system-services ping\nset security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic system-services dhcp\nset security address-book global address SRV-WEB 192.168.30.10/32\nset security address-book global address NET-10 10.0.0.0/8\nset security address-book global address NET-172 172.16.0.0/12\nset security address-book global address NET-192 192.168.0.0/16\nset security address-book global address-set PRIVATE address NET-10\nset security address-book global address-set PRIVATE address NET-172\nset security address-book global address-set PRIVATE address NET-192\nset security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match source-address any\nset security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match destination-address any\nset security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match application any\nset security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL then permit\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match source-address any\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match destination-address any\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match application any\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL then permit\nset security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL then log session-close\nset security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match source-address any\nset security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match destination-address any\nset security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match application any\nset security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL then permit\nset security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match source-address any\nset security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match destination-address any\nset security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match application any\nset security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET then permit\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match source-address any\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match destination-address SRV-WEB\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match application junos-http\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match application junos-https\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB then permit\nset security policies from-zone STAFF to-zone SERVER policy STAFF-WEB then log session-close\nset security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match source-address any\nset security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match destination-address any\nset security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match application any\nset security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET then permit\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match source-address any\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match destination-address any\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-dns-udp\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-dns-tcp\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-http\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-https\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-ntp\nset security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE then permit\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match source-address any\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match destination-address PRIVATE\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match application any\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE then deny\nset security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE then log session-init\nset security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match source-address any\nset security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match destination-address any\nset security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match application any\nset security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET then permit\nset security policies global policy DENY-ALL match source-address any\nset security policies global policy DENY-ALL match destination-address any\nset security policies global policy DENY-ALL match application any\nset security policies global policy DENY-ALL then deny\nset security policies global policy DENY-ALL then log session-init\nset security policies default-policy deny-all\nset security nat source rule-set LAN-TO-NET from zone ADMIN\nset security nat source rule-set LAN-TO-NET from zone STAFF\nset security nat source rule-set LAN-TO-NET from zone SERVER\nset security nat source rule-set LAN-TO-NET from zone GUEST\nset security nat source rule-set LAN-TO-NET to zone UNTRUST\nset security nat source rule-set LAN-TO-NET rule SNAT match source-address 192.168.0.0/16\nset security nat source rule-set LAN-TO-NET rule SNAT then source-nat interface\nset security screen ids-option LAB-SCREEN icmp ping-death\nset security screen ids-option LAB-SCREEN icmp ip-sweep threshold 1000000\nset security screen ids-option LAB-SCREEN ip source-route-option\nset security screen ids-option LAB-SCREEN ip tear-drop\nset security screen ids-option LAB-SCREEN tcp land\nset security screen ids-option LAB-SCREEN tcp port-scan threshold 1000000\nset security screen ids-option LAB-SCREEN tcp syn-flood attack-threshold 200\nset security screen ids-option LAB-SCREEN tcp syn-flood source-threshold 200\nset security screen ids-option LAB-SCREEN tcp syn-flood timeout 20\nset security zones security-zone STAFF screen LAB-SCREEN\nset security zones security-zone GUEST screen LAB-SCREEN\nset security zones security-zone UNTRUST screen LAB-SCREEN\nset security log mode event\nset system syslog file traffic-log any any\nset system syslog file traffic-log match RT_FLOW\nset system syslog file traffic-log archive size 1m files 3\nset system syslog file attack-log any any\nset system syslog file attack-log match RT_SCREEN\nset system syslog file attack-log archive size 1m files 3",
+"r1": "delete security\ndelete interfaces ge-0/0/0\ndelete interfaces ge-0/0/1\ndelete system services web-management\nset system host-name R1\nset system time-zone Asia/Dhaka\nset system services ssh root-login deny\nset interfaces ge-0/0/0 description TO-INTERNET\nset interfaces ge-0/0/0 unit 0 family inet dhcp\nset interfaces ge-0/0/1 description TO-SRX-FW\nset interfaces ge-0/0/1 unit 0 family inet address 10.0.0.1/30\nset policy-options policy-statement DEFAULT-OUT term 1 from route-filter 0.0.0.0/0 exact\nset policy-options policy-statement DEFAULT-OUT term 1 then accept\nset routing-options router-id 10.0.0.1\nset protocols ospf export DEFAULT-OUT\nset protocols ospf area 0.0.0.0 interface ge-0/0/1.0\nset security zones security-zone INSIDE interfaces ge-0/0/1.0 host-inbound-traffic system-services ping\nset security zones security-zone INSIDE interfaces ge-0/0/1.0 host-inbound-traffic protocols ospf\nset security zones security-zone OUTSIDE interfaces ge-0/0/0.0 host-inbound-traffic system-services dhcp\nset security policies from-zone INSIDE to-zone OUTSIDE policy OUT match source-address any\nset security policies from-zone INSIDE to-zone OUTSIDE policy OUT match destination-address any\nset security policies from-zone INSIDE to-zone OUTSIDE policy OUT match application any\nset security policies from-zone INSIDE to-zone OUTSIDE policy OUT then permit\nset security policies default-policy deny-all\nset security nat source rule-set OUT from zone INSIDE\nset security nat source rule-set OUT to zone OUTSIDE\nset security nat source rule-set OUT rule SNAT match source-address 0.0.0.0/0\nset security nat source rule-set OUT rule SNAT then source-nat interface",
+"fw_r1": "delete interfaces ge-0/0/0 unit 0 family inet dhcp\nset interfaces ge-0/0/0 description TO-R1\nset interfaces ge-0/0/0 unit 0 family inet address 10.0.0.2/30\ndelete security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic\nset security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic system-services ping\nset security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic protocols ospf\ndelete security nat source rule-set LAN-TO-NET\nset routing-options router-id 10.0.0.2\nset protocols ospf area 0.0.0.0 interface ge-0/0/0.0\nset protocols ospf area 0.0.0.0 interface ge-0/0/1.10 passive\nset protocols ospf area 0.0.0.0 interface ge-0/0/1.20 passive\nset protocols ospf area 0.0.0.0 interface ge-0/0/1.30 passive\nset protocols ospf area 0.0.0.0 interface ge-0/0/1.40 passive",
+"ex": "set system host-name EX-SW1\nset system services ssh root-login deny\nset vlans ADMIN vlan-id 10\nset vlans STAFF vlan-id 20\nset vlans SERVER vlan-id 30\nset vlans GUEST vlan-id 40\nset vlans MGMT vlan-id 99\nset vlans MGMT l3-interface irb.99\nset interfaces irb unit 99 family inet address 192.168.99.3/24\nset interfaces ge-0/0/0 description TRUNK-TO-SRX-FW\nset interfaces ge-0/0/0 unit 0 family ethernet-switching interface-mode trunk\nset interfaces ge-0/0/0 unit 0 family ethernet-switching vlan members [ ADMIN STAFF SERVER GUEST ]\nset interfaces ge-0/0/1 description ADMIN-PC\nset interfaces ge-0/0/1 unit 0 family ethernet-switching interface-mode access\nset interfaces ge-0/0/1 unit 0 family ethernet-switching vlan members ADMIN\nset interfaces ge-0/0/2 description STAFF-PC\nset interfaces ge-0/0/2 unit 0 family ethernet-switching interface-mode access\nset interfaces ge-0/0/2 unit 0 family ethernet-switching vlan members STAFF\nset interfaces ge-0/0/3 description SERVER\nset interfaces ge-0/0/3 unit 0 family ethernet-switching interface-mode access\nset interfaces ge-0/0/3 unit 0 family ethernet-switching vlan members SERVER\nset interfaces ge-0/0/4 description GUEST-PC\nset interfaces ge-0/0/4 unit 0 family ethernet-switching interface-mode access\nset interfaces ge-0/0/4 unit 0 family ethernet-switching vlan members GUEST\nset interfaces ge-0/0/5 description MGMT-PC\nset interfaces ge-0/0/5 unit 0 family ethernet-switching interface-mode access\nset interfaces ge-0/0/5 unit 0 family ethernet-switching vlan members MGMT\nset interfaces interface-range UNUSED member-range ge-0/0/6 to ge-0/0/23\nset interfaces interface-range UNUSED disable\nset switch-options interface ge-0/0/1.0 interface-mac-limit 2 packet-action drop\nset switch-options interface ge-0/0/2.0 interface-mac-limit 2 packet-action drop\nset switch-options interface ge-0/0/3.0 interface-mac-limit 2 packet-action drop\nset switch-options interface ge-0/0/4.0 interface-mac-limit 2 packet-action drop\nset vlans ADMIN forwarding-options dhcp-security arp-inspection\nset vlans STAFF forwarding-options dhcp-security arp-inspection\nset vlans GUEST forwarding-options dhcp-security arp-inspection\nset protocols rstp interface ge-0/0/1 edge\nset protocols rstp interface ge-0/0/2 edge\nset protocols rstp interface ge-0/0/3 edge\nset protocols rstp interface ge-0/0/4 edge\nset protocols rstp interface ge-0/0/5 edge\nset protocols rstp bpdu-block-on-edge"
+};
+const R=String.raw, $=i=>document.getElementById(i);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const A='PowerShell (Administrator)',P='PowerShell',J='SRX-FW',JR='R1',PC='pc VM',SV='server VM';
+const vlans=[[10,'ADMIN','Admin'],[20,'STAFF','Staff'],[30,'SERVER','Server'],[40,'GUEST','Guest']];
+const dest=['Admin','Staff','Server-এর ওয়েব','Server-এর SSH','Guest','ইন্টারনেট'];
+const allow={10:[null,1,1,1,1,1],20:[0,null,1,0,0,1],30:[0,0,null,null,0,'শুধু আপডেট'],40:[0,0,0,0,null,1]};
+const load='<code>configure</code>-এর পর <code>load set terminal</code> দিন, পেস্ট করুন, Enter, তারপর <code>Ctrl+D</code>।';
+const stages=[
+{id:'s1',nav:'ইমেজ',h:'ধাপ ১: vSRX-এর ইমেজ',p:'পুরো প্রজেক্ট এটার উপর দাঁড়িয়ে, তাই আগে এটা দেখুন। ইমেজের অপেক্ষায় থাকতে থাকতে ধাপ ২ আর ৩ করে ফেলা যায়।',
+ s:[
+ {k:'acc',t:'Juniper সাপোর্ট অ্যাকাউন্ট খুলুন',b:'<p><a href="https://support.juniper.net/support/downloads/?p=vsrx3">support.juniper.net-এর vSRX ডাউনলোড পেজে</a> যান, নতুন অ্যাকাউন্ট খুলুন। অ্যাক্সেসের ধরন চাইলে <b>Evaluation user access</b> বাছুন। বিশ্ববিদ্যালয় বা অফিসের ইমেইল থাকলে সেটা দিন, ব্যক্তিগত Gmail কখনও কখনও নেয় না।</p><p>Juniper এখন HPE-র অংশ। পুরনো ট্রায়াল পেজটা HPE-র হোমপেজে চলে যায়, তাই সাপোর্ট পেজ থেকেই শুরু করুন।</p>'},
+ {k:'img',t:'Hyper-V-র ইমেজটা নামান',b:'<ul><li>Product: <b>vSRX</b> (3.0), ভার্সন <b>22.3R1 বা তার পরের</b></li><li>ফাইল: <b>Microsoft Hyper-V</b>-র জন্য, শেষে <code>.vhd</code></li><li>ফাইলের নাম বদলাবেন না, বদলালে ইনস্টল হবে না। Downloads-এই রেখে দিন।</li></ul>',ok:'Downloads-এ একটা <code>.vhd</code> ফাইল আছে।',er:'ডাউনলোডের অনুমতি না দিলে এখানেই থামুন আর আমাকে জানান। তখন একই নকশা VyOS দিয়ে করা যায়: ফ্রি, কম RAM নেয়, আর কমান্ডের ধরন Junos-এর কাছাকাছি।'},
+ {k:'lic',t:'ট্রায়াল লাইসেন্স এখনই চালু করবেন না',b:'<p>ট্রায়াল ৬০ দিনের। মেয়াদ শেষ হলে vSRX ট্রাফিক পাঠানো বন্ধ করে দিতে পারে। তাই লাইসেন্স কী চালু করবেন ধাপ ৫-এ, যখন বাকি সব তৈরি।</p>'}
+ ]},
+{id:'s2',nav:'Hyper-V',h:'ধাপ ২: Hyper-V চালু করা',p:'Windows 11 Pro-তে Hyper-V আছে, শুধু চালু করতে হয়। Start-এ PowerShell লিখে রাইট ক্লিক করে Run as administrator দিন।',
+ s:[
+ {k:'hv',t:'Hyper-V চালু করে রিস্টার্ট দিন',c:[[A,'Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All']],b:'<p>আগে সব কাজ সেভ করুন। রিস্টার্ট চাইলে <code>Y</code> দিন।</p><p>আপনার VirtualBox এখনই Windows-এর hypervisor-এর উপর দিয়ে চলছে, তাই বড় বদল হওয়ার কথা নয়। তবু রিস্টার্টের পর zabbix VM-টা একবার চালিয়ে দেখে নিন।</p>',er:'VirtualBox-এ সমস্যা হলে <code>Disable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All</code> দিয়ে আগের অবস্থায় ফেরা যায়।'},
+ {k:'sw',t:'দুইটা ভার্চুয়াল সুইচ বানান',c:[[A,R`New-VMSwitch -Name 'LAB-LAN' -SwitchType Private
+New-VMSwitch -Name 'LAB-MGMT' -SwitchType Internal
+New-NetIPAddress -InterfaceAlias 'vEthernet (LAB-MGMT)' -IPAddress 192.168.99.10 -PrefixLength 24
+Get-VMSwitch`]],b:'<p>LAB-LAN হলো চার VLAN-এর সুইচ। LAB-MGMT দিয়ে শুধু আপনার Windows ফায়ারওয়ালে ঢুকবে।</p>',ok:'তালিকায় তিনটা নাম থাকবে: <code>LAB-LAN</code>, <code>LAB-MGMT</code> আর <code>Default Switch</code>। শেষেরটা Windows নিজে বানায়, ওটা দিয়ে ইন্টারনেট আসে।'}
+ ]},
+{id:'s3',nav:'দুই Linux',h:'ধাপ ৩: পরীক্ষার জন্য দুইটা ছোট Linux',p:'চারটা PC লাগবে না। pc নামের একটা VM-কে এক VLAN থেকে আরেকটায় সরিয়ে সরিয়ে পরীক্ষা করবেন। server থাকবে VLAN 30-এ। দুটো মিলে RAM নেয় মাত্র ১ GB।',
+ s:[
+ {k:'iso',t:'Alpine Linux নামান',b:'<p><a href="https://alpinelinux.org/downloads/">alpinelinux.org/downloads</a> থেকে <b>Virtual</b> অংশের <b>x86_64</b>। ফাইল: <code>alpine-virt-3.25.1-x86_64.iso</code>, ৬৮ MB।</p>'},
+ {k:'mk',t:'দুইটা VM বানান',c:[[A,R`$iso = "$env:USERPROFILE\Downloads\alpine-virt-3.25.1-x86_64.iso"
+foreach ($n in 'pc','server') {
+  New-VM -Name $n -MemoryStartupBytes 512MB -Generation 1 -Path 'D:\HyperV' -NewVHDPath "D:\HyperV\$n\$n.vhdx" -NewVHDSizeBytes 4GB -SwitchName 'Default Switch'
+  Set-VM -Name $n -StaticMemory -AutomaticCheckpointsEnabled $false
+  Set-VMDvdDrive -VMName $n -Path $iso
+}
+Start-VM -Name pc
+vmconnect localhost pc`]],b:'<p>Generation 1-ই রাখবেন। Alpine-এর এই ISO-তে Generation 2-র ডিস্ক ড্রাইভার নেই।</p>'},
+ {k:'al',t:'pc-তে Alpine ইনস্টল করুন',b:'<p><code>root</code> লিখে ঢুকুন, পাসওয়ার্ড নেই। তারপর <code>setup-alpine</code> দিন। উত্তরগুলো:</p><ul><li>Keyboard: <code>us</code>, আবার <code>us</code></li><li>Hostname: <code>pc</code></li><li>Interface: <code>eth0</code>, IP: <code>dhcp</code>, manual config: <code>n</code></li><li>root-এর জন্য নতুন পাসওয়ার্ড</li><li>Timezone: <code>Asia/Dhaka</code></li><li>Proxy: <code>none</code>, NTP আর mirror: শুধু Enter</li><li>User: <code>no</code>, SSH server: <code>openssh</code>, root login: শুধু Enter</li><li>Disk: <code>sda</code>, ধরন: <code>sys</code>, erase: <code>y</code> (শুধু VM-এর ডিস্ক মুছবে)</li></ul><p>শেষ হলে <code>poweroff</code>। তারপর server-এ একই কাজ, শুধু hostname হবে <code>server</code>।</p>',c:[[A+', pc শেষ হলে',R`Start-VM -Name server
+vmconnect localhost server`]]},
+ {k:'eject',t:'ISO খুলে দুটো আবার চালু করুন',c:[[A,R`Set-VMDvdDrive -VMName pc -Path $null
+Set-VMDvdDrive -VMName server -Path $null
+Start-VM -Name pc,server`]],ok:'এবার <code>pc login:</code> আর <code>server login:</code> আসবে, নতুন পাসওয়ার্ড দিয়ে ঢোকা যাবে।'},
+ {k:'pcs',t:'pc-তে পরীক্ষার স্ক্রিপ্ট বসান',b:'<p>VM-এর জানালায় সরাসরি পেস্ট হয় না। কপি করে উপরের মেনু থেকে <b>Clipboard → Type clipboard text</b> দিন।</p>',c:[[PC,R`setup-apkrepos -c -1
+apk add nmap curl`],[PC,R`cat > /root/t.sh <<'EOF'
+#!/bin/sh
+t() { n="$1"; shift; if "$@" >/dev/null 2>&1; then echo "$n: OK"; else echo "$n: BLOCKED"; fi; }
+ip -4 addr show eth0 | awk '/inet/ {print "My IP:", $2}'
+t "Server web " curl -s -m 4 http://192.168.30.10
+t "Server SSH " nc -z -w 4 192.168.30.10 22
+t "Server ping" ping -c 2 -W 2 192.168.30.10
+t "Internet   " ping -c 2 -W 2 1.1.1.1
+t "DNS        " nslookup alpinelinux.org
+EOF
+chmod +x /root/t.sh`]]},
+ {k:'srv',t:'server-এ ওয়েবসাইট আর স্থির IP দিন',c:[[SV,R`setup-apkrepos -c -1
+apk add busybox-extras
+mkdir -p /www
+echo 'Server VLAN 30' > /www/index.html
+printf '#!/bin/sh\nhttpd -p 80 -h /www\n' > /etc/local.d/web.start
+chmod +x /etc/local.d/web.start
+rc-update add local default`],[SV,R`cat > /etc/network/interfaces <<'EOF'
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet static
+    address 192.168.30.10/24
+    gateway 192.168.30.1
+EOF
+echo 'nameserver 1.1.1.1' > /etc/resolv.conf
+poweroff`]]},
+ {k:'vl',t:'দুটোকে VLAN সুইচে লাগান',c:[[A,R`Connect-VMNetworkAdapter -VMName pc,server -SwitchName 'LAB-LAN'
+Set-VMNetworkAdapterVlan -VMName pc -Access -VlanId 20
+Set-VMNetworkAdapterVlan -VMName server -Access -VlanId 30
+Get-VMNetworkAdapterVlan -VMName pc,server`]],b:'<p>এটাই সুইচের access পোর্ট: pc এখন Staff VLAN-এ, server নিজের VLAN-এ।</p>',ok:'তালিকায় pc-র পাশে <code>Access 20</code>, server-এর পাশে <code>Access 30</code>। এখন কারও নেট থাকবে না, কারণ gateway এখনও বানানো হয়নি।'}
+ ]},
+{id:'s4',nav:'SRX বানানো',h:'ধাপ ৪: SRX-FW ফায়ারওয়াল VM',p:'তিনটা নেটওয়ার্ক কার্ড লাগবে, আর ক্রমটা জরুরি। Junos প্রথমটাকে fxp0, দ্বিতীয়টাকে ge-0/0/0, তৃতীয়টাকে ge-0/0/1 ধরে।',
+ s:[
+ {k:'cp',t:'ইমেজ কপি করে VM বানান',c:[[A,R`$src = Get-ChildItem "$env:USERPROFILE\Downloads\*vsrx*.vhd" | Select-Object -First 1
+New-Item -ItemType Directory -Force 'D:\HyperV\SRX-FW' | Out-Null
+Copy-Item $src.FullName 'D:\HyperV\SRX-FW\'
+New-VM -Name SRX-FW -MemoryStartupBytes 4GB -Generation 1 -Path 'D:\HyperV' -VHDPath "D:\HyperV\SRX-FW\$($src.Name)" -SwitchName 'LAB-MGMT'
+Set-VM -Name SRX-FW -StaticMemory -AutomaticCheckpointsEnabled $false
+Set-VMProcessor -VMName SRX-FW -Count 2`]]},
+ {k:'nic',t:'বাকি দুইটা কার্ড আর trunk দিন',c:[[A,R`Rename-VMNetworkAdapter -VMName SRX-FW -NewName 'fxp0'
+Add-VMNetworkAdapter -VMName SRX-FW -Name 'ge0' -SwitchName 'Default Switch'
+Add-VMNetworkAdapter -VMName SRX-FW -Name 'ge1' -SwitchName 'LAB-LAN'
+Set-VMNetworkAdapterVlan -VMName SRX-FW -VMNetworkAdapterName 'ge1' -Trunk -AllowedVlanIdList '10,20,30,40' -NativeVlanId 0
+Get-VMNetworkAdapterVlan -VMName SRX-FW`]],ok:'<code>ge1</code>-এর পাশে <code>Trunk 0,10,20,30,40</code>-এর মতো লেখা, বাকি দুটো <code>Untagged</code>।'}
+ ]},
+{id:'s5',nav:'প্রথম বুট',h:'ধাপ ৫: প্রথমবার চালু করে SSH খোলা',p:'VM-এর জানালা থেকে শুধু এইটুকু হাতে লিখবেন। এরপর সব কমান্ড SSH দিয়ে পেস্ট হবে।',
+ s:[
+ {k:'boot',t:'চালু করুন',c:[[A,R`Start-VM -Name SRX-FW
+vmconnect localhost SRX-FW`]],b:'<p>প্রথমবার বুট হতে কয়েক মিনিট লাগে। <code>login:</code> এলে <code>root</code>, পাসওয়ার্ড নেই।</p>'},
+ {k:'min',t:'পাসওয়ার্ড, ইউজার আর ম্যানেজমেন্ট IP',c:[[J+', একটা একটা করে',R`cli
+configure
+set system root-authentication plain-text-password
+set system login user lab class super-user authentication plain-text-password
+set system services ssh
+delete interfaces fxp0
+set interfaces fxp0 unit 0 family inet address 192.168.99.1/24
+commit`]],b:'<p>তৃতীয় আর চতুর্থ লাইনে নতুন পাসওয়ার্ড দুইবার করে চাইবে। বড় হাতের, ছোট হাতের অক্ষর আর সংখ্যা মিলিয়ে দিন, খাতায় লিখে রাখুন।</p>',ok:'<code>commit complete</code>'},
+ {k:'ssh',t:'Windows থেকে ঢুকুন',c:[[P,'ssh lab@192.168.99.1'],[J,R`show interfaces terse | match ge-
+show system license`]],ok:'<code>ge-0/0/0</code> আর <code>ge-0/0/1</code> দুটোই দেখাবে। না এলে আরও কয়েক মিনিট পরে আবার দেখুন।'},
+ {k:'key',t:'ট্রায়াল লাইসেন্স দিন',c:[[J,'request system license add terminal']],b:'<p>Juniper থেকে পাওয়া কী-টা পেস্ট করে Enter, তারপর <code>Ctrl+D</code>। আজকের তারিখ লিখে রাখুন, ৬০ দিনের হিসাব এখান থেকে।</p>'},
+ {k:'snap',t:'একটা checkpoint নিন',c:[[J,'request system power-off'],[A,R`Checkpoint-VM -Name SRX-FW -SnapshotName 'clean'
+Start-VM -Name SRX-FW`]],b:'<p>ফায়ারওয়াল পুরো বন্ধ হলে তবেই দ্বিতীয় কমান্ডটা দিন।</p>'}
+ ]},
+{id:'s6',nav:'কনফিগ',h:'ধাপ ৬: ফায়ারওয়ালের পুরো কনফিগ',p:'একবারে সবটা পেস্ট করুন, তারপর নিচের অংশগুলো পড়ে বুঝে নিন কোনটা কী করছে। ভাইভায় এগুলোই জিজ্ঞেস করবে।',
+ s:[
+ {k:'paste',t:'পুরো কনফিগ পেস্ট করুন',b:'<ol><li>নিচের বোতামে কপি করুন</li><li>SSH জানালায় <code>configure</code>, তারপর <code>load set terminal</code></li><li>পেস্ট করুন (রাইট ক্লিক), Enter, তারপর <code>Ctrl+D</code></li></ol><p class="all"><button type="button" data-copy="fw">পুরো কনফিগ কপি করুন</button></p><p><code>warning: statement not found</code> এলে সমস্যা নেই, মানে ওটা আগে থেকেই ছিল না।</p>'},
+ {k:'cc',t:'পরীক্ষা করে চালু করুন',c:[[J,R`show | compare
+commit check
+commit confirmed 5`]],b:'<p><code>commit confirmed 5</code> মানে ৫ মিনিটের মধ্যে আবার <code>commit</code> না দিলে আগের কনফিগ নিজে থেকে ফিরে আসবে। ভুল করে নিজেকে বাইরে আটকে ফেললেও তাই ভয় নেই।</p><p>নতুন একটা PowerShell থেকে আবার SSH-এ ঢোকা গেলে পাকা করুন:</p>',er:'<code>error</code> এলে পুরো লেখাটা আমাকে পাঠান, <code>rollback 0</code> দিলে অসমাপ্ত বদল মুছে যাবে।'},
+ {k:'c2',t:'পাকা করুন',c:[[J,'commit']],ok:'<code>commit complete</code>'},
+ {k:'e1',t:'বুঝুন: device-এর নিজের সুরক্ষা',b:'<p>root দিয়ে SSH বন্ধ, ৩ বার ভুল পাসওয়ার্ডে ৫ মিনিট তালা, আর একসাথে ৫টার বেশি SSH নয়।</p>',f:['base']},
+ {k:'e2',t:'বুঝুন: VLAN-এর gateway',b:'<p><code>vlan-tagging</code> দিয়ে একটা তার চার ভাগ হলো। প্রতিটা <code>unit</code> একটা VLAN, আর তার IP-টাই ওই VLAN-এর gateway। gateway ফায়ারওয়ালে বলেই এক VLAN-এর ট্রাফিক অন্যটায় যেতে হলে এখান দিয়ে যেতে হয়।</p>',f:['interfaces']},
+ {k:'e3',t:'বুঝুন: DHCP',b:'<p>Admin, Staff আর Guest নিজে থেকে IP পায়, ১০০ থেকে ১৫০-এর মধ্যে। Server-এর IP স্থির, তাই ওর জন্য DHCP নেই।</p>',f:['dhcp']},
+ {k:'e4',t:'বুঝুন: zone',b:'<p>প্রতিটা VLAN একটা zone। <code>host-inbound-traffic</code> ঠিক করে কে খোদ ফায়ারওয়ালের সাথে কথা বলতে পারবে। চার VLAN-এর মধ্যে SSH শুধু ADMIN থেকে।</p>',f:['zones']},
+ {k:'e5',t:'বুঝুন: policy',b:'<p>উপর থেকে নিচে মেলানো হয়, প্রথম যেটা মেলে সেটাই চলে। Staff শুধু server-এর ওয়েব পায়। Guest-এর জন্য আগে সব private IP বন্ধ, তারপর ইন্টারনেট খোলা, যাতে আপনার বাসার Wi-Fi নেটওয়ার্কেও ঢুকতে না পারে। শেষে <code>DENY-ALL</code> বাকি সব আটকায় আর লগ রাখে।</p>',f:['policies']},
+ {k:'e6',t:'বুঝুন: NAT, screen আর লগ',b:'<p>NAT ভেতরের IP-গুলোকে বাইরের একটা IP বানায়। Screen আটকায় port scan, SYN flood আর ping of death। এখানে ১ সেকেন্ডে ১০টা পোর্ট ছুঁলেই port scan ধরা হয়।</p>',f:['nat','screen']}
+ ]},
+{id:'s7',nav:'VLAN টেস্ট',h:'ধাপ ৭: প্রতিটা VLAN পরীক্ষা',p:'এই টেবিলটাই আপনার রিপোর্টের মূল ফলাফল। প্রতিবার আউটপুটের স্ক্রিনশট রাখুন।',
+ s:[
+ {k:'run',t:'pc-কে একেক VLAN-এ নিয়ে স্ক্রিপ্ট চালান',b:'<p>server আর pc চালু রাখুন। প্রথমে 20, তারপর 40, তারপর 10 দিয়ে একই কাজ করুন।</p>',c:[[A,R`Start-VM -Name pc,server
+Set-VMNetworkAdapterVlan -VMName pc -Access -VlanId 20`],[PC,R`rc-service networking restart
+/root/t.sh`]]},
+ {k:'exp',t:'ফল মিলিয়ে নিন',b:'<table class="stack"><thead><tr><th>pc কোন VLAN-এ</th><th>Server web</th><th>Server SSH</th><th>Server ping</th><th>Internet, DNS</th></tr></thead><tbody id="exp"></tbody></table><p>Staff-এর সারিটাই সবচেয়ে সুন্দর উদাহরণ: একই server, একই PC, তবু ওয়েব খোলে আর SSH খোলে না।</p>'},
+ {k:'see',t:'ফায়ারওয়ালের চোখে দেখুন',c:[[J,R`show dhcp server binding
+show security flow session source-prefix 192.168.0.0/16
+show security policies hit-count
+show log traffic-log | match DENY | last 20`]],ok:'<code>hit-count</code>-এ যে policy-তে সংখ্যা বাড়ছে, ট্রাফিক সেটা দিয়েই যাচ্ছে। লগে <code>RT_FLOW_SESSION_DENY</code> মানে আটকানো চেষ্টা।'}
+ ]},
+{id:'s8',nav:'আক্রমণ',h:'ধাপ ৮: Guest থেকে আক্রমণ, আগে আর পরে',p:'একই port scan দুইবার: একবার সুরক্ষা খুলে, একবার লাগিয়ে। এই দুই স্ক্রিনশট পাশাপাশি দিলেই প্রজেক্টের কথাটা প্রমাণ হয়। শুধু নিজের ল্যাবের server-এই চালাবেন।',
+ s:[
+ {k:'open',t:'আগে: সুরক্ষা সাময়িক খুলুন',c:[[J+' (configure)',R`set security policies from-zone GUEST to-zone SERVER policy TEMP match source-address any destination-address any application any
+set security policies from-zone GUEST to-zone SERVER policy TEMP then permit
+deactivate security zones security-zone GUEST screen
+commit`],[A,'Set-VMNetworkAdapterVlan -VMName pc -Access -VlanId 40'],[PC,R`rc-service networking restart
+nmap -Pn -p 1-1000 192.168.30.10`]],ok:'<code>22/tcp open</code> আর <code>80/tcp open</code>। মানে Guest পুরো server দেখতে পাচ্ছে।'},
+ {k:'shut',t:'পরে: সুরক্ষা ফিরিয়ে একই স্ক্যান',c:[[J+' (configure)',R`rollback 1
+show | compare
+commit`],[PC,'nmap -Pn -p 1-1000 192.168.30.10']],ok:'সব পোর্ট <code>filtered</code>। <code>show | compare</code>-এ TEMP policy মুছে যাওয়া দেখাবে।'},
+ {k:'log',t:'আক্রমণটা লগে ধরা পড়েছে কি না দেখুন',c:[[J,R`show log attack-log | last 20
+show security screen statistics zone GUEST
+show log traffic-log | match DENY | last 20`]],ok:'<code>TCP port scan!</code> লেখা লাইনে Guest-এর IP থাকবে।'}
+ ]},
+{id:'s9',nav:'দ্বিতীয় রাউটার',h:'ধাপ ৯: আলাদা রাউটার R1 আর OSPF',p:'এতক্ষণ SRX-FW নিজেই রাউটার ছিল। এবার তার আর ইন্টারনেটের মাঝে আরেকটা Juniper রাউটার বসাবেন, দুটো OSPF দিয়ে পথ চিনবে। ৯ GB RAM খালি না থাকলে এই ধাপ বাদ দিন, বাকি প্রজেক্ট তবু সম্পূর্ণ।',
+ s:[
+ {k:'mk',t:'R1 বানান',c:[[A,R`$src = Get-ChildItem "$env:USERPROFILE\Downloads\*vsrx*.vhd" | Select-Object -First 1
+New-VMSwitch -Name 'LAB-TRANSIT' -SwitchType Private
+New-Item -ItemType Directory -Force 'E:\HyperV\R1' | Out-Null
+Copy-Item $src.FullName 'E:\HyperV\R1\'
+New-VM -Name R1 -MemoryStartupBytes 4GB -Generation 1 -Path 'E:\HyperV' -VHDPath "E:\HyperV\R1\$($src.Name)" -SwitchName 'LAB-MGMT'
+Set-VM -Name R1 -StaticMemory -AutomaticCheckpointsEnabled $false
+Set-VMProcessor -VMName R1 -Count 2
+Rename-VMNetworkAdapter -VMName R1 -NewName 'fxp0'
+Add-VMNetworkAdapter -VMName R1 -Name 'ge0' -SwitchName 'Default Switch'
+Add-VMNetworkAdapter -VMName R1 -Name 'ge1' -SwitchName 'LAB-TRANSIT'
+Start-VM -Name R1
+vmconnect localhost R1`]],b:'<p>তারপর ধাপ ৫-এর মতোই পাসওয়ার্ড আর ইউজার দিন, শুধু fxp0-র IP হবে <code>192.168.99.2/24</code>। এটাতেও লাইসেন্স লাগতে পারে।</p>'},
+ {k:'r1',t:'R1-এর কনফিগ',b:'<p><code>ssh lab@192.168.99.2</code> দিয়ে ঢুকুন। '+load+' শেষে <code>commit</code>।</p>',f:['r1']},
+ {k:'mv',t:'SRX-FW-কে R1-এর পেছনে সরান',b:'<p>'+load+' তারপর <code>commit</code>, আর নিচের PowerShell কমান্ডে তারটা বদলে দিন।</p>',f:['fw_r1'],c:[[A,"Connect-VMNetworkAdapter -VMName SRX-FW -Name 'ge0' -SwitchName 'LAB-TRANSIT'"]]},
+ {k:'chk',t:'OSPF দেখুন',c:[[J,R`show ospf neighbor
+show route 0.0.0.0/0 exact`],[JR,'show route protocol ospf']],b:'<p>NAT এখন R1 করে, তাই SRX-FW থেকে NAT সরানো হয়েছে।</p>',ok:'<code>State</code> হবে <code>Full</code>। R1-এ চারটা VLAN-এর নেটওয়ার্ক দেখা যাবে। pc-তে <code>/root/t.sh</code> আবার চালালে ধাপ ৭-এর মতোই ফল আসবে।'}
+ ]},
+{id:'s10',nav:'রিপোর্ট',h:'ধাপ ১০: রিপোর্ট আর আসল সুইচের কনফিগ',p:'ল্যাবে সুইচের কাজ Hyper-V করেছে। রিপোর্টে এটা সোজাসুজি লিখুন, আর আসল অফিসে Juniper EX সুইচ বসালে কনফিগ কেমন হতো সেটা দেখান।',
+ s:[
+ {k:'ex',t:'Juniper EX সুইচের কনফিগ',b:'<p>EX2300, EX3400 আর EX4300-এর মতো নতুন মডেলের (ELS) ধরনে লেখা। Trunk, access, MAC limit, ARP inspection, BPDU সুরক্ষা আর অব্যবহৃত পোর্ট বন্ধ, সবই আছে। এটা এই ল্যাবে চালানো যায় না।</p>',f:['ex']},
+ {k:'save',t:'চূড়ান্ত কনফিগ তুলে রাখুন',c:[[P,R`ssh lab@192.168.99.1 "show configuration | display set | no-more" | Out-File "$env:USERPROFILE\Documents\SRX-FW-final.txt" -Encoding utf8`]],b:'<p>রিপোর্টে দেওয়ার আগে <code>encrypted-password</code> লেখা লাইনগুলো আর লাইসেন্স কী মুছে দিন।</p>'},
+ {k:'rep',t:'রিপোর্টে যা যা থাকবে',b:'<ol><li>সমস্যা: এক নেটওয়ার্কে সবাই থাকলে Guest-ও server দেখতে পায়</li><li>টপোলজি আর VLAN, IP-র ছক</li><li>কেন gateway সুইচে নয়, ফায়ারওয়ালে</li><li>Zone আর policy-র টেবিল, কারণসহ</li><li>ধাপ ৭-এর ফলাফলের টেবিল আর স্ক্রিনশট</li><li>ধাপ ৮-এর আগে আর পরের স্ক্যান, সাথে লগ</li><li>সীমাবদ্ধতা: সুইচটা Hyper-V-র, ফায়ারওয়াল একটাই (নষ্ট হলে সব বন্ধ), ট্রায়াল লাইসেন্স</li><li>সামনে কী করা যায়: দ্বিতীয় SRX দিয়ে HA, 802.1X, IPS, আলাদা syslog সার্ভার</li></ol>'}
+ ]}
+];
+const fixes=[
+['<code>New-VM</code> চেনে না','Hyper-V চালুর পর রিস্টার্ট হয়নি, অথবা PowerShell সাধারণভাবে খোলা। Run as administrator দিয়ে খুলুন।'],
+['VM চালু হয় না, <code>Not enough memory</code>','Chrome, VirtualBox-এর VM আর অন্য ভারী অ্যাপ বন্ধ করে আবার চেষ্টা করুন।'],
+['SRX-FW-র জানালা কালো, <code>login:</code> আসে না','অন্তত ১০ মিনিট দিন। তারপরও না এলে VM বন্ধ করে <code>Set-VMComPort -VMName SRX-FW -Number 1 -Path \\\\.\\pipe\\SRX-FW</code> দিন, আর PuTTY-কে administrator হিসেবে খুলে Serial-এ <code>\\\\.\\pipe\\SRX-FW</code> লিখে ঢুকুন।'],
+['<code>ge-0/0/0</code> দেখা যায় না','<code>show chassis fpc pic-status</code>-এ Online আছে কি না দেখুন। না থাকলে RAM ঠিক ৪ GB, CPU ২টা আর কার্ড তিনটা আছে কি না মিলিয়ে রিস্টার্ট দিন।'],
+['pc কোনো IP পায় না','<code>Get-VMNetworkAdapterVlan -VMName pc,SRX-FW</code> দিয়ে VLAN নম্বর মেলান। ঠিক থাকলে trunk কাজ করছে না, নিচের সমাধানটা দিন।'],
+['Trunk কাজ করছে না','প্রতি VLAN-এর জন্য আলাদা কার্ড দিন। ফলাফল আর policy একই থাকবে।<br>১. <code>request system power-off</code>, তারপর PowerShell-এ:'+'@@ALT_PS@@'+'২. চালু হলে SRX-FW-র <code>configure</code>-এ সরাসরি পেস্ট করুন (<code>load set</code> ছাড়া):'+'@@ALT_J@@'],
+['IP পায়, কিন্তু ইন্টারনেট নেই','<code>show dhcp client binding</code> আর <code>show route 0.0.0.0/0 exact</code> দেখুন। <code>ge-0/0/0</code> IP না পেলে Windows রিস্টার্টের পর <code>request dhcp client renew all</code> দিন।'],
+['হঠাৎ সব ট্রাফিক বন্ধ','<code>show system license</code>-এ মেয়াদ দেখুন।'],
+['কনফিগ এলোমেলো হয়ে গেছে','<code>rollback 1</code>, তারপর <code>commit</code>। একদম শুরুতে ফিরতে Hyper-V Manager-এ <code>clean</code> checkpoint-এ Apply দিন।']
+];
+const altPS=R`Set-VMNetworkAdapterVlan -VMName SRX-FW -VMNetworkAdapterName 'ge1' -Access -VlanId 10
+foreach ($v in @(@('ge2',20),@('ge3',30),@('ge4',40))) {
+  Add-VMNetworkAdapter -VMName SRX-FW -Name $v[0] -SwitchName 'LAB-LAN'
+  Set-VMNetworkAdapterVlan -VMName SRX-FW -VMNetworkAdapterName $v[0] -Access -VlanId $v[1]
+}
+Start-VM -Name SRX-FW`;
+const altJ=R`replace pattern ge-0/0/1.20 with ge-0/0/2.0
+replace pattern ge-0/0/1.30 with ge-0/0/3.0
+replace pattern ge-0/0/1.40 with ge-0/0/4.0
+replace pattern ge-0/0/1.10 with ge-0/0/1.0
+delete interfaces ge-0/0/1
+set interfaces ge-0/0/1 unit 0 family inet address 192.168.10.1/24
+set interfaces ge-0/0/2 unit 0 family inet address 192.168.20.1/24
+set interfaces ge-0/0/3 unit 0 family inet address 192.168.30.1/24
+set interfaces ge-0/0/4 unit 0 family inet address 192.168.40.1/24
+commit confirmed 5`;
+const names={base:'SRX-FW',interfaces:'SRX-FW',dhcp:'SRX-FW',zones:'SRX-FW',policies:'SRX-FW',nat:'SRX-FW: NAT',screen:'SRX-FW: screen ও লগ',r1:'R1',fw_r1:'SRX-FW',ex:'EX সুইচ (শুধু রিপোর্টের জন্য)'};
+globalThis.LAB={stages,CFG,altPS,altJ,allow};
+const cmd=(l,t)=>`<div class="cmd"><header><b>${esc(l)}</b><button type="button">কপি</button></header><pre tabindex="0">${esc(t)}</pre></div>`;
+const pr=t=>t===null?'':t===1?'<span class="y">যাবে</span>':t===0?'<span class="n">আটকাবে</span>':`<span class="y">${t}</span>`;
+
+$('ports').innerHTML=vlans.map(([n,,h])=>`<button type="button" data-v="${n}"><b>${n}</b>${h}</button>`).join('');
+const pick=v=>{for(const b of $('ports').children)b.setAttribute('aria-pressed',b.dataset.v==v);
+ $('from').textContent=vlans.find(x=>x[0]==v)[2]+' (VLAN '+v+') থেকে';
+ $('to').innerHTML=dest.map((d,i)=>allow[v][i]===null?'':`<li>${d} ${pr(allow[v][i])}</li>`).join('')};
+$('ports').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.v)};pick(40);
+
+$('vl').innerHTML=vlans.map(([n,z,h])=>`<tr><td>${n} ${h}</td><td data-l="নেটওয়ার্ক"><code>192.168.${n}.0/24</code></td><td data-l="Gateway"><code>192.168.${n}.1</code></td><td data-l="Interface"><code>ge-0/0/1.${n}</code></td><td data-l="IP">${n==30?'স্থির: <code>192.168.30.10</code>':'DHCP: ১০০ থেকে ১৫০'}</td></tr>`).join('')
+ +'<tr><td>99 Management</td><td data-l="নেটওয়ার্ক"><code>192.168.99.0/24</code></td><td data-l="SRX-FW"><code>192.168.99.1</code></td><td data-l="Interface"><code>fxp0</code></td><td data-l="IP">স্থির</td></tr>';
+
+$('stages').innerHTML=stages.map((g,i)=>`<section class="band stage${i%2?' facts':''}" id="${g.id}"><div class="in"><div class="sh"><h2>${g.h}</h2><p>${g.p}</p></div><ul class="st">${g.s.map(s=>`<li><label><input type="checkbox" id="${g.id}-${s.k}"><h3>${s.t}</h3></label><div class="bd">${s.b||''}${(s.f||[]).map(f=>cmd(names[f],CFG[f])).join('')}${(s.c||[]).map(c=>cmd(...c)).join('')}${s.ok?`<p class="ok"><b>ঠিক হলে:</b> ${s.ok}</p>`:''}${s.er?`<p class="er"><b>সমস্যা হলে:</b> ${s.er}</p>`:''}</div></li>`).join('')}</ul></div></section>`).join('');
+const O='<span class="y">OK</span>',B='<span class="n">BLOCKED</span>';
+$('exp').innerHTML=[[20,'Staff',O,B,B],[40,'Guest',B,B,B],[10,'Admin',O,O,O]].map(r=>`<tr><td>${r[0]} ${r[1]}</td><td data-l="Server web">${r[2]}</td><td data-l="Server SSH">${r[3]}</td><td data-l="Server ping">${r[4]}</td><td data-l="Internet, DNS">${O}</td></tr>`).join('');
+$('fixes').innerHTML=fixes.map(f=>`<tr><td>${f[0]}</td><td>${f[1].replace('@@ALT_PS@@',()=>cmd(A,altPS)).replace('@@ALT_J@@',()=>cmd('SRX-FW (configure)',altJ))}</td></tr>`).join('');
+
+$('nav').innerHTML='<span id="prog"></span><a href="#anim">অ্যানিমেশন</a>'+stages.map((g,i)=>`<a href="#${g.id}">${bn(i+1)} ${g.nav}</a>`).join('')+'<a href="#fix">আটকে গেলে</a>';
+const boxes=[...document.querySelectorAll('.st input')],K='jlab-v1';let done={};
+try{done=JSON.parse(localStorage.getItem(K))||{}}catch{}
+const draw=()=>{const n=boxes.filter(b=>b.checked).length;$('prog').textContent=bn(n)+'/'+bn(boxes.length)+' হয়েছে';$('fill').style.width=100*n/boxes.length+'%'};
+for(const b of boxes){b.checked=!!done[b.id];b.onchange=()=>{done[b.id]=b.checked;try{localStorage.setItem(K,JSON.stringify(done))}catch{}draw()}}
+draw();
+document.addEventListener('click',async e=>{const b=e.target.closest('.cmd button,[data-copy]');if(!b)return;
+ const t=b.dataset.copy?CFG.fw_all:b.closest('.cmd').querySelector('pre').textContent,o=b.textContent;
+ try{await navigator.clipboard.writeText(t+'\n');b.textContent='কপি হয়েছে'}catch{b.textContent='কপি হয়নি, হাতে সিলেক্ট করুন'}
+ setTimeout(()=>b.textContent=o,1800)});
+/* ---------- animation lab ---------- */
+const rules=[];
+for(const l of CFG.policies.split('\n')){
+ const m=l.match(/^set security policies (?:from-zone (\S+) to-zone (\S+)|global) policy (\S+) (match|then) (\S+)(?: (\S+))?/);if(!m)continue;
+ let r=rules.find(x=>x.f===m[1]&&x.t===m[2]&&x.n===m[3]);if(!r)rules.push(r={f:m[1],t:m[2],n:m[3],app:[],dst:[],act:'',log:false});
+ if(m[5]==='application')r.app.push(m[6]);else if(m[5]==='destination-address')r.dst.push(m[6]);else if(m[4]==='then'){if(m[5]==='log')r.log=true;else r.act=m[5]}
+}
+const isPrivate=a=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a);
+const decide=(f,t,app,ip)=>{
+ const hit=r=>(r.app.includes('any')||r.app.includes(app))&&r.dst.some(d=>d==='any'||d==='SRV-WEB'&&ip==='192.168.30.10'||d==='PRIVATE'&&isPrivate(ip));
+ return rules.find(r=>r.f===f&&r.t===t&&hit(r))||rules.find(r=>!r.f&&hit(r))||{n:'default-policy',act:'deny',log:false}};
+globalThis.LAB.decide=decide;
+
+const svc={web:['ওয়েব','junos-http','80','HTTP'],ssh:['SSH','junos-ssh','22','SSH'],ping:['Ping','junos-ping','ICMP','PING']};
+const hosts={10:['Admin','ADMIN','192.168.10.100'],20:['Staff','STAFF','192.168.20.100'],30:['Server','SERVER','192.168.30.10'],40:['Guest','GUEST','192.168.40.100'],
+ net:['ইন্টারনেট','UNTRUST','1.1.1.1'],home:['বাসার Wi-Fi','UNTRUST','192.168.16.1']};
+const opt={lab:'trip',from:'20',to:'30',svc:'ssh',gw:'fw',guard:'on',dv:'20'};
+const c=s=>`<code>${s}</code>`;
+const labs={
+trip:['প্যাকেটের যাত্রা',()=>[['from','কোথা থেকে',[10,20,30,40].map(v=>[v,hosts[v][0]])],['to','কোথায়',[10,20,30,40,'net','home'].map(v=>[v,hosts[v][0]])],['svc','কী দিয়ে',Object.keys(svc).map(k=>[k,svc[k][0]])],['gw','Gateway কোথায়',[['fw','ফায়ারওয়ালে (আমাদের ল্যাব)'],['sw','সুইচে (ভুল নকশা)']]]],()=>{
+  const v=opt.from,w=opt.to,[a,za,ipa]=hosts[v],[b,zb,ipb]=hosts[w],[,app,port,lb]=svc[opt.svc],out=w==='net'||w==='home';
+  const h=(src,tag,x)=>({'উৎস IP':src,'গন্তব্য IP':ipb,'পোর্ট':port,'VLAN tag':tag||'নেই',...x});
+  if(v===w)return[{p:[v,'sw'],l:lb,h:h(ipa),t:`একই VLAN বাছা হয়েছে। দুটো PC-ই ${a} VLAN-এ থাকলে প্যাকেট শুধু সুইচ পর্যন্ত যায়।`},{p:['sw',v],l:lb,h:h(ipa),ok:1,t:`সুইচ সোজা অন্য ${a} PC-তে পাঠিয়ে দিল। <b>ফায়ারওয়াল এই ট্রাফিক দেখেই না।</b> তাই একই VLAN-এর ভেতরের সুরক্ষা দিতে হয় সুইচে।`}];
+  const s=[{p:[v],l:lb,h:h(ipa),t:`${a} PC দেখল ${c(ipb)} তার নিজের নেটওয়ার্কে নেই। তাই প্যাকেটটা পাঠাবে gateway ${c('192.168.'+v+'.1')}-এর কাছে।`},
+   {p:[v,'sw'],l:lb,g:v,h:h(ipa,v),t:`Access পোর্টে ঢুকতেই সুইচ প্যাকেটের গায়ে <b>VLAN ${v}</b>-এর tag লাগাল। PC এই tag-এর কথা জানে না।`}];
+  if(opt.gw==='sw'&&!out)return[...s,{p:['sw',w],l:lb,g:w,h:h(ipa,w),ok:1,t:`Gateway সুইচে, তাই সুইচ নিজেই VLAN ${v} থেকে ${w}-তে পাঠিয়ে দিল। <b>ফায়ারওয়াল টেরই পেল না</b>, কোনো policy চলল না। এজন্যই আমাদের gateway ফায়ারওয়ালে।`}];
+  const r=decide(za,zb,app,ipb),pass=r.act==='permit';
+  s.push({p:['sw','fw'],l:lb,g:v,h:h(ipa,v),t:`একটাই trunk তার, তাতে চার VLAN-এর ট্রাফিক। Tag দেখে ফায়ারওয়াল বোঝে এটা ${c('ge-0/0/1.'+v)}, মানে <b>${za}</b> zone।`},
+   {p:['fw'],l:lb,st:'chk',h:h(ipa,'',{'Zone':za+' → '+zb}),t:`ফায়ারওয়াল tag খুলে পথ খুঁজল, গন্তব্য <b>${zb}</b> zone। এবার ${za} থেকে ${zb}-র policy উপর থেকে নিচে মেলাচ্ছে।`});
+  if(!pass){s.push({p:['fw'],l:lb,st:'no',h:h(ipa,'',{'Policy':r.n+': deny'}),t:`<b>আটকে গেল।</b> মিলেছে ${c(r.n)}, কাজ deny। ${b} জানতেও পারল না কেউ চেষ্টা করেছিল।${r.log?` লগে ${c('RT_FLOW_SESSION_DENY')} লেখা হলো।`:''}`});return s}
+  if(out)s.push({p:['fw'],l:lb,st:'ok',h:h('WAN IP (আগে '+ipa+')','',{'Policy':r.n+': permit'}),t:`<b>অনুমতি আছে</b>, policy ${c(r.n)}। বাইরে যাওয়ার আগে NAT ভেতরের IP লুকিয়ে ফায়ারওয়ালের নিজের WAN IP বসাল।`},
+    {p:['fw',w],l:lb,h:h('WAN IP'),t:`প্যাকেট ${b}-এ পৌঁছাল। ওপাশ থেকে শুধু ফায়ারওয়ালের IP দেখা যায়।`},
+    {p:[w,'fw','sw',v],l:'উত্তর',ok:1,h:{'উৎস IP':ipb,'গন্তব্য IP':ipa,'পোর্ট':port,'VLAN tag':v},t:`উত্তর ফেরার জন্য আলাদা policy লাগে না। Session টেবিলে মিল পেয়ে ফায়ারওয়াল নিজেই ${a} PC-র কাছে পাঠিয়ে দিল।`});
+  else s.push({p:['fw'],l:lb,g:w,st:'ok',h:h(ipa,w,{'Policy':r.n+': permit'}),t:`<b>অনুমতি আছে</b>, policy ${c(r.n)}। ফায়ারওয়াল এবার <b>VLAN ${w}</b>-এর tag লাগাল।`},
+    {p:['fw','sw'],l:lb,g:w,h:h(ipa,w),t:`একই trunk তারে নিচে ফিরল, কিন্তু এবার tag ${w}। তাই সুইচ জানে কোন পোর্টে দিতে হবে।`},
+    {p:['sw',w],l:lb,h:h(ipa),t:`${b}-র access পোর্টে বের হওয়ার সময় সুইচ tag খুলে দিল।`},
+    {p:[w,'sw','fw','sw',v],l:'উত্তর',ok:1,h:{'উৎস IP':ipb,'গন্তব্য IP':ipa,'পোর্ট':port,'VLAN tag':w+', তারপর '+v},t:`উত্তরও ফায়ারওয়াল ঘুরেই ফেরে, কিন্তু নতুন policy লাগে না। Session টেবিলে আগেই লেখা আছে।`});
+  return s}],
+scan:['Port scan আক্রমণ',()=>[['guard','সুরক্ষা',[['on','লাগানো (আমাদের কনফিগ)'],['off','খোলা (ধাপ ৮-এর "আগে")']]]],()=>{
+  const ports=[21,22,23,25,53,80,110,143,443,445,3306,8080],on=opt.guard==='on',r=decide('GUEST','SERVER','junos-ssh','192.168.30.10');
+  const h=p=>({'উৎস IP':'192.168.40.100','গন্তব্য IP':'192.168.30.10','পোর্ট':p,'VLAN tag':40});
+  const s=[{p:['40'],l:'nmap',h:h('1-1000'),t:'Guest নেটওয়ার্কের একজন server-এর সব দরজা একে একে টোকা দিচ্ছে, কোনটা খোলা দেখতে। এখানে ১২টা পোর্ট দেখানো হলো।'}];
+  ports.forEach((p,i)=>{
+   if(!on){const o=p===22||p===80;s.push({p:['40','sw','fw','sw','30'],q:1,l:':'+p,h:h(p),x:[p,o],t:o?`পোর্ট ${c(p)} <b>খোলা</b>। আক্রমণকারী এখন জানে এখানে কী চলছে।`:`পোর্ট ${c(p)} বন্ধ, কিন্তু server নিজেই উত্তর দিচ্ছে। মানে আক্রমণকারী server পর্যন্ত পৌঁছে গেছে।`})}
+   else s.push({p:['40','sw','fw'],q:1,st:'no',l:':'+p,h:h(p),x:[p,0],t:i<9?`পোর্ট ${c(p)}: policy ${c(r.n)} আটকাল। কোনো উত্তর যায়নি, তাই nmap দেখায় ${c('filtered')}।`:i===9?`<b>১ সেকেন্ডে ১০টা আলাদা পোর্ট।</b> Screen বুঝল এটা port scan। লগে ${c('TCP port scan!')} উঠল।`:`পোর্ট ${c(p)}: এবার screen-ই ফেলে দিল, policy পর্যন্ত যেতে হলো না।`})});
+  s.push({p:[on?'fw':'30'],l:on?'filtered':'2 open',st:on?'chk':'',ok:!on,h:h('শেষ'),t:on?'<b>ফল: সব filtered।</b> Guest জানতেই পারল না server-টা চালু আছে কি না।':'<b>ফল: 22 আর 80 খোলা।</b> এবার আক্রমণকারী SSH-এর পাসওয়ার্ড অনুমান শুরু করতে পারে। "সুরক্ষা" বদলে আবার চালিয়ে তফাতটা দেখুন।'});
+  return s}],
+dhcp:['DHCP দিয়ে IP পাওয়া',()=>[['dv','কোন VLAN',[10,20,40].map(v=>[v,hosts[v][0]])]],()=>{
+  const v=opt.dv,g=`192.168.${v}.1`,n=`192.168.${v}.100`,h=(a,b,x)=>({'উৎস IP':a,'গন্তব্য IP':b,'VLAN tag':v,...x}),bc='255.255.255.255';
+  return[{p:[v,'sw','fw'],l:'Discover',g:v,h:h('0.0.0.0',bc),t:`<b>Discover:</b> নতুন ${hosts[v][0]} PC-র কোনো IP নেই। সে চিৎকার করে জিজ্ঞেস করে, "কেউ IP দেবে?" VLAN ${v}-এর বাইরে এই ডাক শোনা যায় না।`},
+   {p:['fw','sw',v],l:'Offer',g:v,h:h(g,n,{'প্রস্তাব':n}),t:`<b>Offer:</b> Tag ${v} দেখে ফায়ারওয়াল বোঝে কোন pool থেকে দেবে। সে ${c(n)} প্রস্তাব করল।`},
+   {p:[v,'sw','fw'],l:'Request',g:v,h:h('0.0.0.0',bc,{'চাইছে':n}),t:`<b>Request:</b> PC বলল, "এটাই নেব।"`},
+   {p:['fw','sw',v],l:'Ack',g:v,ok:1,h:h(g,n,{'Gateway':g,'DNS':'1.1.1.1'}),t:`<b>Ack:</b> IP পাকা, সাথে gateway আর DNS-ও দিল। দেখতে পারেন ${c('show dhcp server binding')} দিয়ে।`}]}]
+};
+const NS='http://www.w3.org/2000/svg',sv=$('sv'),calm=matchMedia('(prefers-reduced-motion:reduce)');
+let steps=[],at=0,run=false,raf=0,timer=0,pt={},W=0;
+const place=()=>{W=sv.clientWidth||600;const x=W/2,g=Math.min(46,W/9);pt={net:[W*.27,44],home:[W*.75,44],fw:[x,160],sw:[x,272]};[10,20,30,40].forEach((v,i)=>{pt[v]=[W*(i+.5)/4,372];pt['j'+v]=[x+(i-1.5)*g,300]})};
+const park=n=>[pt[n][0]+Math.min(330,W*.86)/2-56,pt[n][1]];
+const road=p=>{const o=[],rk=n=>n==='fw'||n==='sw';if(rk(p[0]))o.push(park(p[0]));p.forEach((n,i)=>{const q=p[i-1];if(q!==undefined){if(q==='sw'&&pt['j'+n])o.push(pt['j'+n]);if(n==='sw'&&pt['j'+q])o.push(pt['j'+q])}if(!(p.length===1&&rk(n)))o.push(pt[n])});const z=p[p.length-1];if(p.length>1&&rk(z))o.push(park(z));return o};
+const line=(a,b,w=3)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#7f9ab4" stroke-width="${w}"/>`;
+const scene=()=>{place();const bw=Math.min(330,W*.86),rack=(k,t,s)=>`<rect id="n-${k}" x="${pt[k][0]-bw/2}" y="${pt[k][1]-28}" width="${bw}" height="56" rx="8" fill="#1b3350" stroke="#7f9ab4" stroke-width="2"/><text x="${pt[k][0]-bw/2+14}" y="${pt[k][1]-3}" font-size="17" font-weight="600">${t}</text><text x="${pt[k][0]-bw/2+14}" y="${pt[k][1]+17}" font-size="14" style="fill:#c4d6e6">${s}</text>`;
+ const top=(k,t)=>`<rect id="n-${k}" x="${pt[k][0]-W*.21}" y="22" width="${W*.42}" height="44" rx="22" fill="#0b1828" stroke="#7f9ab4" stroke-width="2" stroke-dasharray="6 5"/><text x="${pt[k][0]}" y="50" text-anchor="middle" font-size="15.5" font-weight="600">${t}</text>`;
+ const pc=v=>{const [x,y]=pt[v];return(v===30?`<rect id="n-30" x="${x-22}" y="${y-28}" width="44" height="56" rx="5" fill="#1b3350" stroke="#7f9ab4" stroke-width="2"/><path d="M${x-14} ${y-15}h28M${x-14} ${y-2}h28M${x-14} ${y+11}h28" stroke="#7f9ab4" stroke-width="3"/>`:`<rect id="n-${v}" x="${x-32}" y="${y-26}" width="64" height="42" rx="5" fill="#1b3350" stroke="#7f9ab4" stroke-width="2"/><path d="M${x} ${y+16}v9M${x-16} ${y+27}h32" stroke="#7f9ab4" stroke-width="3"/>`)+`<text x="${x}" y="${y+50}" text-anchor="middle" font-size="15.5" font-weight="600">${hosts[v][0]} ${v}</text>`};
+ sv.setAttribute('viewBox',`0 0 ${W} 440`);
+ sv.innerHTML=line(pt.net,pt.fw)+line(pt.home,pt.fw)+line(pt.fw,pt.sw,7)+[10,20,30,40].map(v=>line(pt['j'+v],pt[v])).join('')
+  +`<text x="${pt.fw[0]+14}" y="221" font-size="14" style="fill:#c4d6e6">trunk</text>`+top('net','ইন্টারনেট')+top('home','বাসার Wi-Fi')
+  +rack('fw','SRX-FW','ফায়ারওয়াল, gateway')+rack('sw','VLAN সুইচ','access আর trunk পোর্ট')+[10,20,30,40].map(pc).join('')
+  +'<g id="pk"><rect id="tg" x="-70" y="-15" width="40" height="30" rx="5" fill="#ff7a1a"/><text id="tt" x="-52" y="5" text-anchor="middle" font-size="15" font-weight="700" style="fill:#10223a"></text><rect id="bx" x="-34" y="-15" width="76" height="30" rx="5" fill="#fff"/><text id="bl" x="4" y="5" text-anchor="middle" font-size="14.5" font-weight="600" style="fill:#10223a"></text><path id="xx" d="M-18 -18L26 18M26 -18L-18 18" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round"/></g>'};
+const put=(x,y)=>$('pk').setAttribute('transform',`translate(${Math.max($('tg').style.display?40:74,Math.min(W-46,x))} ${y})`);
+const mark=s=>{for(const k of['fw','sw','net','home',10,20,30,40]){const n=$('n-'+k);n.setAttribute('stroke','#7f9ab4');n.setAttribute('stroke-width',2)}
+ const n=$('n-'+s.p[s.p.length-1]);if(s.st||s.ok){n.setAttribute('stroke',s.st==='no'||s.st==='chk'?'#ff7a1a':'#4fb3e8');n.setAttribute('stroke-width',5)}
+ $('xx').style.display=s.st==='no'?'':'none'};
+const words=()=>{const s=steps[at];$('cnt').textContent=`ধাপ ${bn(at+1)} / ${bn(steps.length)}`;$('cap').innerHTML=s.t;
+ $('hdr').innerHTML=Object.entries(s.h).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+ $('hits').innerHTML=steps.slice(0,at+1).filter(x=>x.x).map(({x})=>`<li${x[1]?' class="o"':''}>${x[0]} ${x[1]?'open':opt.guard==='on'?'filtered':'closed'}</li>`).join('');
+ $('go').textContent=run?'থামান':at===steps.length-1?'আবার চালান':'চালান';$('prev').disabled=!at;$('next').disabled=at===steps.length-1};
+const show=(move=true)=>{cancelAnimationFrame(raf);clearTimeout(timer);const s=steps[at],r=road(s.p);words();
+ $('bl').textContent=s.l;$('tt').textContent=s.g||'';$('tg').style.display=s.g?'':'none';$('xx').style.display='none';
+ const end=()=>{put(...r[r.length-1]);mark(s);if(run){if(at<steps.length-1)timer=setTimeout(()=>{at++;show()},s.q?260:Math.max(2000,s.t.replace(/<[^>]+>/g,'').length*38));else{run=false;words()}}};
+ if(!move||calm.matches||r.length<2)return end();
+ const seg=r.slice(1).map((b,i)=>Math.hypot(b[0]-r[i][0],b[1]-r[i][1])),all=seg.reduce((a,b)=>a+b,0)||1,ms=all/(s.q?.75:.2);let t0;
+ const tick=t=>{t0??=t;let d=Math.min(1,(t-t0)/ms)*all,i=0;while(i<seg.length-1&&d>seg[i])d-=seg[i++];const k=seg[i]?Math.min(1,d/seg[i]):1;put(r[i][0]+(r[i+1][0]-r[i][0])*k,r[i][1]+(r[i+1][1]-r[i][1])*k);if(t-t0<ms)raf=requestAnimationFrame(tick);else end()};
+ mark({p:s.p});put(...r[0]);raf=requestAnimationFrame(tick)};
+const reset=()=>{run=false;at=0;steps=labs[opt.lab][2]();show(false)};
+const menu=()=>{$('tabs').innerHTML=Object.entries(labs).map(([k,l])=>`<button type="button" data-lab="${k}" aria-pressed="${k===opt.lab}">${l[0]}</button>`).join('');
+ $('opts').innerHTML=labs[opt.lab][1]().map(([k,t,o])=>`<label>${t}<select id="o-${k}" data-k="${k}">${o.map(([v,n])=>`<option value="${v}"${String(v)===opt[k]?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')};
+globalThis.LAB.steps=o=>{Object.assign(opt,o);return labs[opt.lab][2]()};globalThis.LAB.hosts=hosts;globalThis.LAB.svc=svc;
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){opt.lab=b.dataset.lab;menu();reset()}};
+$('opts').onchange=e=>{opt[e.target.dataset.k]=e.target.value;reset()};
+$('go').onclick=()=>{if(run){run=false;cancelAnimationFrame(raf);clearTimeout(timer);show(false)}else{if(at===steps.length-1)at=0;run=true;show()}};
+$('next').onclick=()=>{run=false;if(at<steps.length-1)at++;show()};$('prev').onclick=()=>{run=false;if(at)at--;show()};$('again').onclick=()=>{run=false;at=0;show(false)};
+scene();menu();reset();
+const sizer=new ResizeObserver(()=>{if(sv.clientWidth&&Math.abs(sv.clientWidth-W)>1){scene();show(false)}});sizer.observe(sv);
+}
+</script>
+</body>
+</html>

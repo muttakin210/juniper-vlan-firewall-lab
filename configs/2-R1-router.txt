@@ -1,0 +1,28 @@
+delete security
+delete interfaces ge-0/0/0
+delete interfaces ge-0/0/1
+delete system services web-management
+set system host-name R1
+set system time-zone Asia/Dhaka
+set system services ssh root-login deny
+set interfaces ge-0/0/0 description TO-INTERNET
+set interfaces ge-0/0/0 unit 0 family inet dhcp
+set interfaces ge-0/0/1 description TO-SRX-FW
+set interfaces ge-0/0/1 unit 0 family inet address 10.0.0.1/30
+set policy-options policy-statement DEFAULT-OUT term 1 from route-filter 0.0.0.0/0 exact
+set policy-options policy-statement DEFAULT-OUT term 1 then accept
+set routing-options router-id 10.0.0.1
+set protocols ospf export DEFAULT-OUT
+set protocols ospf area 0.0.0.0 interface ge-0/0/1.0
+set security zones security-zone INSIDE interfaces ge-0/0/1.0 host-inbound-traffic system-services ping
+set security zones security-zone INSIDE interfaces ge-0/0/1.0 host-inbound-traffic protocols ospf
+set security zones security-zone OUTSIDE interfaces ge-0/0/0.0 host-inbound-traffic system-services dhcp
+set security policies from-zone INSIDE to-zone OUTSIDE policy OUT match source-address any
+set security policies from-zone INSIDE to-zone OUTSIDE policy OUT match destination-address any
+set security policies from-zone INSIDE to-zone OUTSIDE policy OUT match application any
+set security policies from-zone INSIDE to-zone OUTSIDE policy OUT then permit
+set security policies default-policy deny-all
+set security nat source rule-set OUT from zone INSIDE
+set security nat source rule-set OUT to zone OUTSIDE
+set security nat source rule-set OUT rule SNAT match source-address 0.0.0.0/0
+set security nat source rule-set OUT rule SNAT then source-nat interface

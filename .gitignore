@@ -1,0 +1,8 @@
+# Junos images, VM disks and ISOs: licensed or too large
+*.vhd
+*.vhdx
+*.qcow2
+*.iso
+# Licence keys and exported configs (these contain password hashes)
+*.lic
+*-final.txt

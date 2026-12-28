@@ -1,0 +1,139 @@
+delete security
+delete interfaces ge-0/0/0
+delete interfaces ge-0/0/1
+delete system services web-management
+set system host-name SRX-FW
+set system time-zone Asia/Dhaka
+set system name-server 1.1.1.1
+set system ntp server 162.159.200.1
+set system login retry-options tries-before-disconnect 3
+set system login retry-options lockout-period 5
+set system services ssh root-login deny
+set system services ssh connection-limit 5
+set system services ssh rate-limit 5
+set interfaces ge-0/0/0 description TO-INTERNET
+set interfaces ge-0/0/0 unit 0 family inet dhcp
+set interfaces ge-0/0/1 description TRUNK-TO-SWITCH
+set interfaces ge-0/0/1 vlan-tagging
+set interfaces ge-0/0/1 unit 10 description ADMIN
+set interfaces ge-0/0/1 unit 10 vlan-id 10
+set interfaces ge-0/0/1 unit 10 family inet address 192.168.10.1/24
+set interfaces ge-0/0/1 unit 20 description STAFF
+set interfaces ge-0/0/1 unit 20 vlan-id 20
+set interfaces ge-0/0/1 unit 20 family inet address 192.168.20.1/24
+set interfaces ge-0/0/1 unit 30 description SERVER
+set interfaces ge-0/0/1 unit 30 vlan-id 30
+set interfaces ge-0/0/1 unit 30 family inet address 192.168.30.1/24
+set interfaces ge-0/0/1 unit 40 description GUEST
+set interfaces ge-0/0/1 unit 40 vlan-id 40
+set interfaces ge-0/0/1 unit 40 family inet address 192.168.40.1/24
+set system services dhcp-local-server group LAN interface ge-0/0/1.10
+set system services dhcp-local-server group LAN interface ge-0/0/1.20
+set system services dhcp-local-server group LAN interface ge-0/0/1.40
+set access address-assignment pool ADMIN-POOL family inet network 192.168.10.0/24
+set access address-assignment pool ADMIN-POOL family inet range R1 low 192.168.10.100
+set access address-assignment pool ADMIN-POOL family inet range R1 high 192.168.10.150
+set access address-assignment pool ADMIN-POOL family inet dhcp-attributes router 192.168.10.1
+set access address-assignment pool ADMIN-POOL family inet dhcp-attributes name-server 1.1.1.1
+set access address-assignment pool STAFF-POOL family inet network 192.168.20.0/24
+set access address-assignment pool STAFF-POOL family inet range R1 low 192.168.20.100
+set access address-assignment pool STAFF-POOL family inet range R1 high 192.168.20.150
+set access address-assignment pool STAFF-POOL family inet dhcp-attributes router 192.168.20.1
+set access address-assignment pool STAFF-POOL family inet dhcp-attributes name-server 1.1.1.1
+set access address-assignment pool GUEST-POOL family inet network 192.168.40.0/24
+set access address-assignment pool GUEST-POOL family inet range R1 low 192.168.40.100
+set access address-assignment pool GUEST-POOL family inet range R1 high 192.168.40.150
+set access address-assignment pool GUEST-POOL family inet dhcp-attributes router 192.168.40.1
+set access address-assignment pool GUEST-POOL family inet dhcp-attributes name-server 1.1.1.1
+set security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services dhcp
+set security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services ping
+set security zones security-zone ADMIN interfaces ge-0/0/1.10 host-inbound-traffic system-services ssh
+set security zones security-zone STAFF interfaces ge-0/0/1.20 host-inbound-traffic system-services dhcp
+set security zones security-zone STAFF interfaces ge-0/0/1.20 host-inbound-traffic system-services ping
+set security zones security-zone SERVER interfaces ge-0/0/1.30 host-inbound-traffic system-services ping
+set security zones security-zone GUEST interfaces ge-0/0/1.40 host-inbound-traffic system-services dhcp
+set security zones security-zone GUEST interfaces ge-0/0/1.40 host-inbound-traffic system-services ping
+set security zones security-zone UNTRUST interfaces ge-0/0/0.0 host-inbound-traffic system-services dhcp
+set security address-book global address SRV-WEB 192.168.30.10/32
+set security address-book global address NET-10 10.0.0.0/8
+set security address-book global address NET-172 172.16.0.0/12
+set security address-book global address NET-192 192.168.0.0/16
+set security address-book global address-set PRIVATE address NET-10
+set security address-book global address-set PRIVATE address NET-172
+set security address-book global address-set PRIVATE address NET-192
+set security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match source-address any
+set security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match destination-address any
+set security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL match application any
+set security policies from-zone ADMIN to-zone STAFF policy ADMIN-ALL then permit
+set security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match source-address any
+set security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match destination-address any
+set security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL match application any
+set security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL then permit
+set security policies from-zone ADMIN to-zone SERVER policy ADMIN-ALL then log session-close
+set security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match source-address any
+set security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match destination-address any
+set security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL match application any
+set security policies from-zone ADMIN to-zone GUEST policy ADMIN-ALL then permit
+set security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match source-address any
+set security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match destination-address any
+set security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET match application any
+set security policies from-zone ADMIN to-zone UNTRUST policy ADMIN-NET then permit
+set security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match source-address any
+set security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match destination-address SRV-WEB
+set security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match application junos-http
+set security policies from-zone STAFF to-zone SERVER policy STAFF-WEB match application junos-https
+set security policies from-zone STAFF to-zone SERVER policy STAFF-WEB then permit
+set security policies from-zone STAFF to-zone SERVER policy STAFF-WEB then log session-close
+set security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match source-address any
+set security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match destination-address any
+set security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET match application any
+set security policies from-zone STAFF to-zone UNTRUST policy STAFF-NET then permit
+set security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match source-address any
+set security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match destination-address any
+set security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-dns-udp
+set security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-dns-tcp
+set security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-http
+set security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-https
+set security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE match application junos-ntp
+set security policies from-zone SERVER to-zone UNTRUST policy SERVER-UPDATE then permit
+set security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match source-address any
+set security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match destination-address PRIVATE
+set security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE match application any
+set security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE then deny
+set security policies from-zone GUEST to-zone UNTRUST policy NO-PRIVATE then log session-init
+set security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match source-address any
+set security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match destination-address any
+set security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET match application any
+set security policies from-zone GUEST to-zone UNTRUST policy GUEST-NET then permit
+set security policies global policy DENY-ALL match source-address any
+set security policies global policy DENY-ALL match destination-address any
+set security policies global policy DENY-ALL match application any
+set security policies global policy DENY-ALL then deny
+set security policies global policy DENY-ALL then log session-init
+set security policies default-policy deny-all
+set security nat source rule-set LAN-TO-NET from zone ADMIN
+set security nat source rule-set LAN-TO-NET from zone STAFF
+set security nat source rule-set LAN-TO-NET from zone SERVER
+set security nat source rule-set LAN-TO-NET from zone GUEST
+set security nat source rule-set LAN-TO-NET to zone UNTRUST
+set security nat source rule-set LAN-TO-NET rule SNAT match source-address 192.168.0.0/16
+set security nat source rule-set LAN-TO-NET rule SNAT then source-nat interface
+set security screen ids-option LAB-SCREEN icmp ping-death
+set security screen ids-option LAB-SCREEN icmp ip-sweep threshold 1000000
+set security screen ids-option LAB-SCREEN ip source-route-option
+set security screen ids-option LAB-SCREEN ip tear-drop
+set security screen ids-option LAB-SCREEN tcp land
+set security screen ids-option LAB-SCREEN tcp port-scan threshold 1000000
+set security screen ids-option LAB-SCREEN tcp syn-flood attack-threshold 200
+set security screen ids-option LAB-SCREEN tcp syn-flood source-threshold 200
+set security screen ids-option LAB-SCREEN tcp syn-flood timeout 20
+set security zones security-zone STAFF screen LAB-SCREEN
+set security zones security-zone GUEST screen LAB-SCREEN
+set security zones security-zone UNTRUST screen LAB-SCREEN
+set security log mode event
+set system syslog file traffic-log any any
+set system syslog file traffic-log match RT_FLOW
+set system syslog file traffic-log archive size 1m files 3
+set system syslog file attack-log any any
+set system syslog file attack-log match RT_SCREEN
+set system syslog file attack-log archive size 1m files 3
