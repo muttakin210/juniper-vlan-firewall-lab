@@ -128,8 +128,8 @@ footer{background:var(--sky);color:var(--on)}footer p{max-width:85ch}footer p+p{
   <ul class="grid">
     <li><b class="h">ফায়ারওয়াল আর রাউটার: আসল Junos</b>vSRX হলো Juniper SRX-এর ভার্চুয়াল রূপ। কমান্ড একই, রাউটিংও করে। ৪ GB RAM আর ২টা CPU লাগে।</li>
     <li><b class="h">সুইচ: Hyper-V-র VLAN সুইচ</b>Juniper-এর ভার্চুয়াল সুইচ (vJunos-switch) কোনো VM-এর ভেতরে চলে না, আর ৩২ GB RAM-এর সার্ভার চায়। তাই access আর trunk পোর্টের কাজটা Hyper-V করবে। আসল EX সুইচের কনফিগ <a href="#s10">ধাপ ১০</a>-এ আছে, রিপোর্টে দেবেন।</li>
-    <li><b class="h">EVE-NG কেন নয়</b>EVE-NG চালাতে Windows-এর Memory integrity আর Hyper-V বন্ধ করতে হয়। তাতে ল্যাপটপের সুরক্ষা কমে, আপনার WSL-ও বন্ধ হয়। Hyper-V-তে এসবের দরকার নেই।</li>
-    <li><b class="h">RAM-ই আসল সীমা</b>মোট ১৫.৭ GB, দেখার সময় খালি ছিল ৩.৫ GB। ধাপ ৪ থেকে ৮-এ ৫ GB খালি লাগবে, ধাপ ৯-এ ৯ GB। ল্যাব চালানোর সময় Chrome আর VirtualBox-এর সব VM বন্ধ রাখুন।</li>
+    <li><b class="h">EVE-NG কেন নয়</b>EVE-NG চালাতে Windows-এর Memory integrity আর Hyper-V বন্ধ করতে হয়। তাতে ল্যাপটপের সুরক্ষা কমে, WSL-ও বন্ধ হয়। Hyper-V-তে এসবের দরকার নেই।</li>
+    <li><b class="h">RAM-ই আসল সীমা</b>১৬ GB-র ল্যাপটপে Windows আর ব্রাউজারই অনেকটা নিয়ে নেয়। ধাপ ৪ থেকে ৮-এ ৫ GB খালি লাগবে, ধাপ ৯-এ ৯ GB। ল্যাব চালানোর সময় Chrome আর VirtualBox-এর সব VM বন্ধ রাখুন।</li>
   </ul>
 </div></div>
 
@@ -195,12 +195,12 @@ const stages=[
 {id:'s1',nav:'ইমেজ',h:'ধাপ ১: vSRX-এর ইমেজ',p:'পুরো প্রজেক্ট এটার উপর দাঁড়িয়ে, তাই আগে এটা দেখুন। ইমেজের অপেক্ষায় থাকতে থাকতে ধাপ ২ আর ৩ করে ফেলা যায়।',
  s:[
  {k:'acc',t:'Juniper সাপোর্ট অ্যাকাউন্ট খুলুন',b:'<p><a href="https://support.juniper.net/support/downloads/?p=vsrx3">support.juniper.net-এর vSRX ডাউনলোড পেজে</a> যান, নতুন অ্যাকাউন্ট খুলুন। অ্যাক্সেসের ধরন চাইলে <b>Evaluation user access</b> বাছুন। বিশ্ববিদ্যালয় বা অফিসের ইমেইল থাকলে সেটা দিন, ব্যক্তিগত Gmail কখনও কখনও নেয় না।</p><p>Juniper এখন HPE-র অংশ। পুরনো ট্রায়াল পেজটা HPE-র হোমপেজে চলে যায়, তাই সাপোর্ট পেজ থেকেই শুরু করুন।</p>'},
- {k:'img',t:'Hyper-V-র ইমেজটা নামান',b:'<ul><li>Product: <b>vSRX</b> (3.0), ভার্সন <b>22.3R1 বা তার পরের</b></li><li>ফাইল: <b>Microsoft Hyper-V</b>-র জন্য, শেষে <code>.vhd</code></li><li>ফাইলের নাম বদলাবেন না, বদলালে ইনস্টল হবে না। Downloads-এই রেখে দিন।</li></ul>',ok:'Downloads-এ একটা <code>.vhd</code> ফাইল আছে।',er:'ডাউনলোডের অনুমতি না দিলে এখানেই থামুন আর আমাকে জানান। তখন একই নকশা VyOS দিয়ে করা যায়: ফ্রি, কম RAM নেয়, আর কমান্ডের ধরন Junos-এর কাছাকাছি।'},
+ {k:'img',t:'Hyper-V-র ইমেজটা নামান',b:'<ul><li>Product: <b>vSRX</b> (3.0), ভার্সন <b>22.3R1 বা তার পরের</b></li><li>ফাইল: <b>Microsoft Hyper-V</b>-র জন্য, শেষে <code>.vhd</code></li><li>ফাইলের নাম বদলাবেন না, বদলালে ইনস্টল হবে না। Downloads-এই রেখে দিন।</li></ul>',ok:'Downloads-এ একটা <code>.vhd</code> ফাইল আছে।',er:'ডাউনলোডের অনুমতি না দিলে এখানেই থামুন। তখন একই নকশা VyOS দিয়ে করা যায়: ফ্রি, কম RAM নেয়, আর কমান্ডের ধরন Junos-এর কাছাকাছি।'},
  {k:'lic',t:'ট্রায়াল লাইসেন্স এখনই চালু করবেন না',b:'<p>ট্রায়াল ৬০ দিনের। মেয়াদ শেষ হলে vSRX ট্রাফিক পাঠানো বন্ধ করে দিতে পারে। তাই লাইসেন্স কী চালু করবেন ধাপ ৫-এ, যখন বাকি সব তৈরি।</p>'}
  ]},
 {id:'s2',nav:'Hyper-V',h:'ধাপ ২: Hyper-V চালু করা',p:'Windows 11 Pro-তে Hyper-V আছে, শুধু চালু করতে হয়। Start-এ PowerShell লিখে রাইট ক্লিক করে Run as administrator দিন।',
  s:[
- {k:'hv',t:'Hyper-V চালু করে রিস্টার্ট দিন',c:[[A,'Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All']],b:'<p>আগে সব কাজ সেভ করুন। রিস্টার্ট চাইলে <code>Y</code> দিন।</p><p>আপনার VirtualBox এখনই Windows-এর hypervisor-এর উপর দিয়ে চলছে, তাই বড় বদল হওয়ার কথা নয়। তবু রিস্টার্টের পর zabbix VM-টা একবার চালিয়ে দেখে নিন।</p>',er:'VirtualBox-এ সমস্যা হলে <code>Disable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All</code> দিয়ে আগের অবস্থায় ফেরা যায়।'},
+ {k:'hv',t:'Hyper-V চালু করে রিস্টার্ট দিন',c:[[A,'Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All']],b:'<p>আগে সব কাজ সেভ করুন। রিস্টার্ট চাইলে <code>Y</code> দিন।</p><p>VirtualBox ব্যবহার করলে রিস্টার্টের পর পুরনো একটা VM চালিয়ে দেখে নিন। Memory integrity আগে থেকেই চালু থাকলে বড় বদল হওয়ার কথা নয়, কারণ তখন VirtualBox এমনিতেই Windows-এর hypervisor-এর উপর দিয়ে চলে।</p>',er:'VirtualBox-এ সমস্যা হলে <code>Disable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All</code> দিয়ে আগের অবস্থায় ফেরা যায়।'},
  {k:'sw',t:'দুইটা ভার্চুয়াল সুইচ বানান',c:[[A,R`New-VMSwitch -Name 'LAB-LAN' -SwitchType Private
 New-VMSwitch -Name 'LAB-MGMT' -SwitchType Internal
 New-NetIPAddress -InterfaceAlias 'vEthernet (LAB-MGMT)' -IPAddress 192.168.99.10 -PrefixLength 24
@@ -216,7 +216,7 @@ foreach ($n in 'pc','server') {
   Set-VMDvdDrive -VMName $n -Path $iso
 }
 Start-VM -Name pc
-vmconnect localhost pc`]],b:'<p>Generation 1-ই রাখবেন। Alpine-এর এই ISO-তে Generation 2-র ডিস্ক ড্রাইভার নেই।</p>'},
+vmconnect localhost pc`]],b:'<p>ফাইল যাবে <code>D:\\HyperV</code>-তে। D: না থাকলে সব কমান্ডে নিজের ড্রাইভ বসান।</p><p>Generation 1-ই রাখবেন। Alpine-এর এই ISO-তে Generation 2-র ডিস্ক ড্রাইভার নেই।</p>'},
  {k:'al',t:'pc-তে Alpine ইনস্টল করুন',b:'<p><code>root</code> লিখে ঢুকুন, পাসওয়ার্ড নেই। তারপর <code>setup-alpine</code> দিন। উত্তরগুলো:</p><ul><li>Keyboard: <code>us</code>, আবার <code>us</code></li><li>Hostname: <code>pc</code></li><li>Interface: <code>eth0</code>, IP: <code>dhcp</code>, manual config: <code>n</code></li><li>root-এর জন্য নতুন পাসওয়ার্ড</li><li>Timezone: <code>Asia/Dhaka</code></li><li>Proxy: <code>none</code>, NTP আর mirror: শুধু Enter</li><li>User: <code>no</code>, SSH server: <code>openssh</code>, root login: শুধু Enter</li><li>Disk: <code>sda</code>, ধরন: <code>sys</code>, erase: <code>y</code> (শুধু VM-এর ডিস্ক মুছবে)</li></ul><p>শেষ হলে <code>poweroff</code>। তারপর server-এ একই কাজ, শুধু hostname হবে <code>server</code>।</p>',c:[[A+', pc শেষ হলে',R`Start-VM -Name server
 vmconnect localhost server`]]},
  {k:'eject',t:'ISO খুলে দুটো আবার চালু করুন',c:[[A,R`Set-VMDvdDrive -VMName pc -Path $null
@@ -293,7 +293,7 @@ Start-VM -Name SRX-FW`]],b:'<p>ফায়ারওয়াল পুরো �
  {k:'paste',t:'পুরো কনফিগ পেস্ট করুন',b:'<ol><li>নিচের বোতামে কপি করুন</li><li>SSH জানালায় <code>configure</code>, তারপর <code>load set terminal</code></li><li>পেস্ট করুন (রাইট ক্লিক), Enter, তারপর <code>Ctrl+D</code></li></ol><p class="all"><button type="button" data-copy="fw">পুরো কনফিগ কপি করুন</button></p><p><code>warning: statement not found</code> এলে সমস্যা নেই, মানে ওটা আগে থেকেই ছিল না।</p>'},
  {k:'cc',t:'পরীক্ষা করে চালু করুন',c:[[J,R`show | compare
 commit check
-commit confirmed 5`]],b:'<p><code>commit confirmed 5</code> মানে ৫ মিনিটের মধ্যে আবার <code>commit</code> না দিলে আগের কনফিগ নিজে থেকে ফিরে আসবে। ভুল করে নিজেকে বাইরে আটকে ফেললেও তাই ভয় নেই।</p><p>নতুন একটা PowerShell থেকে আবার SSH-এ ঢোকা গেলে পাকা করুন:</p>',er:'<code>error</code> এলে পুরো লেখাটা আমাকে পাঠান, <code>rollback 0</code> দিলে অসমাপ্ত বদল মুছে যাবে।'},
+commit confirmed 5`]],b:'<p><code>commit confirmed 5</code> মানে ৫ মিনিটের মধ্যে আবার <code>commit</code> না দিলে আগের কনফিগ নিজে থেকে ফিরে আসবে। ভুল করে নিজেকে বাইরে আটকে ফেললেও তাই ভয় নেই।</p><p>নতুন একটা PowerShell থেকে আবার SSH-এ ঢোকা গেলে পাকা করুন:</p>',er:'<code>error</code> এলে লেখাটায় যে লাইনের কথা বলছে সেটা ঠিক করুন। <code>rollback 0</code> দিলে অসমাপ্ত বদল মুছে যাবে।'},
  {k:'c2',t:'পাকা করুন',c:[[J,'commit']],ok:'<code>commit complete</code>'},
  {k:'e1',t:'বুঝুন: device-এর নিজের সুরক্ষা',b:'<p>root দিয়ে SSH বন্ধ, ৩ বার ভুল পাসওয়ার্ডে ৫ মিনিট তালা, আর একসাথে ৫টার বেশি SSH নয়।</p>',f:['base']},
  {k:'e2',t:'বুঝুন: VLAN-এর gateway',b:'<p><code>vlan-tagging</code> দিয়ে একটা তার চার ভাগ হলো। প্রতিটা <code>unit</code> একটা VLAN, আর তার IP-টাই ওই VLAN-এর gateway। gateway ফায়ারওয়ালে বলেই এক VLAN-এর ট্রাফিক অন্যটায় যেতে হলে এখান দিয়ে যেতে হয়।</p>',f:['interfaces']},
@@ -424,7 +424,7 @@ globalThis.LAB.decide=decide;
 
 const svc={web:['ওয়েব','junos-http','80','HTTP'],ssh:['SSH','junos-ssh','22','SSH'],ping:['Ping','junos-ping','ICMP','PING']};
 const hosts={10:['Admin','ADMIN','192.168.10.100'],20:['Staff','STAFF','192.168.20.100'],30:['Server','SERVER','192.168.30.10'],40:['Guest','GUEST','192.168.40.100'],
- net:['ইন্টারনেট','UNTRUST','1.1.1.1'],home:['বাসার Wi-Fi','UNTRUST','192.168.16.1']};
+ net:['ইন্টারনেট','UNTRUST','1.1.1.1'],home:['বাসার Wi-Fi','UNTRUST','192.168.1.1']};
 const opt={lab:'trip',from:'20',to:'30',svc:'ssh',gw:'fw',guard:'on',dv:'20'};
 const c=s=>`<code>${s}</code>`;
 const labs={
